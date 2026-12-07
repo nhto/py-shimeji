@@ -266,6 +266,71 @@ AMBIENT_POKE_PHRASES: dict[str, list[str]] = {
     ],
 }
 
+AMBIENT_TYPING_PHRASES: dict[str, list[str]] = {
+    "en": [
+        "*huff*",
+        "So many keys…",
+        "Working hard!",
+        "*sweat*",
+        "Whoa, speedy!",
+        "I'll keep up!",
+        "That's a lot of typing.",
+        "You got this!",
+    ],
+    "zh-Hans": [
+        "*呼*",
+        "敲得好快…",
+        "努力中！",
+        "*冒汗*",
+        "手速好快！",
+        "我跟上了！",
+        "打了好多字。",
+        "加油！",
+    ],
+    "zh-Hant": [
+        "*呼*",
+        "敲得好快…",
+        "努力中！",
+        "*冒汗*",
+        "手速好快！",
+        "我跟上了！",
+        "打了好多字。",
+        "加油！",
+    ],
+}
+
+AMBIENT_PAT_PHRASES: dict[str, list[str]] = {
+    "en": [
+        "Hehe~",
+        "That feels nice~",
+        "More pats!",
+        "Mmm~",
+        "*happy*",
+        "Don't stop~",
+    ],
+    "zh-Hans": [
+        "嘿嘿~",
+        "好舒服~",
+        "再摸摸！",
+        "嗯~",
+        "*开心*",
+        "别停~",
+    ],
+    "zh-Hant": [
+        "嘿嘿~",
+        "好舒服~",
+        "再摸摸！",
+        "嗯~",
+        "*開心*",
+        "別停~",
+    ],
+}
+
+NAP_PHRASE = "Zzz…"
+
+TYPING_REACT_ENABLED_DEFAULT = True
+NAP_ENABLED_DEFAULT = True
+
 
 def _behavior_settings() -> dict:
     behavior = load_app_settings().get("behavior", {})
@@ -308,6 +373,23 @@ def get_ambient_speech_enabled() -> bool:
     return AMBIENT_SPEECH_ENABLED_DEFAULT
 
 
+def _behavior_bool(key: str, default: bool) -> bool:
+    raw = _behavior_settings().get(key, default)
+    if isinstance(raw, bool):
+        return raw
+    return default
+
+
+def get_typing_react_enabled() -> bool:
+    """Return whether a pet reacts when the user types quickly."""
+    return _behavior_bool("typing_react_enabled", TYPING_REACT_ENABLED_DEFAULT)
+
+
+def get_nap_enabled() -> bool:
+    """Return whether pets doze after the desk stays idle."""
+    return _behavior_bool("nap_enabled", NAP_ENABLED_DEFAULT)
+
+
 def get_effective_walk_speed_px() -> int:
     return max(1, round(WALK_SPEED_PX * get_speed_percent() / 100))
 
@@ -331,25 +413,35 @@ def set_behavior_settings(
     cursor_chase_chance: float,
     pet_count: int,
     ambient_speech_enabled: bool,
+    typing_react_enabled: bool = True,
+    nap_enabled: bool = True,
 ) -> None:
     """Persist pet behavior settings."""
     data = load_app_settings()
-    data["behavior"] = {
-        "speed_percent": clamp_int(
-            speed_percent,
-            BEHAVIOR_SPEED_PERCENT_MIN,
-            BEHAVIOR_SPEED_PERCENT_MAX,
-            BEHAVIOR_SPEED_PERCENT_DEFAULT,
-        ),
-        "cursor_chase_chance": clamp_float(
-            cursor_chase_chance,
-            BEHAVIOR_CURSOR_CHASE_MIN,
-            BEHAVIOR_CURSOR_CHASE_MAX,
-            BEHAVIOR_CURSOR_CHASE_DEFAULT,
-        ),
-        "pet_count": clamp_int(pet_count, MIN_PET_COUNT, MAX_PET_COUNT, MAX_PETS),
-        "ambient_speech_enabled": bool(ambient_speech_enabled),
-    }
+    behavior = data.get("behavior", {})
+    if not isinstance(behavior, dict):
+        behavior = {}
+    behavior.update(
+        {
+            "speed_percent": clamp_int(
+                speed_percent,
+                BEHAVIOR_SPEED_PERCENT_MIN,
+                BEHAVIOR_SPEED_PERCENT_MAX,
+                BEHAVIOR_SPEED_PERCENT_DEFAULT,
+            ),
+            "cursor_chase_chance": clamp_float(
+                cursor_chase_chance,
+                BEHAVIOR_CURSOR_CHASE_MIN,
+                BEHAVIOR_CURSOR_CHASE_MAX,
+                BEHAVIOR_CURSOR_CHASE_DEFAULT,
+            ),
+            "pet_count": clamp_int(pet_count, MIN_PET_COUNT, MAX_PET_COUNT, MAX_PETS),
+            "ambient_speech_enabled": bool(ambient_speech_enabled),
+            "typing_react_enabled": bool(typing_react_enabled),
+            "nap_enabled": bool(nap_enabled),
+        }
+    )
+    data["behavior"] = behavior
     save_app_settings(data)
 
 
@@ -362,6 +454,12 @@ def get_ambient_phrase(event: str | None = None) -> str | None:
         phrases = AMBIENT_LAND_PHRASES.get(language, AMBIENT_LAND_PHRASES["en"])
     elif event == "poke":
         phrases = AMBIENT_POKE_PHRASES.get(language, AMBIENT_POKE_PHRASES["en"])
+    elif event == "typing":
+        phrases = AMBIENT_TYPING_PHRASES.get(language, AMBIENT_TYPING_PHRASES["en"])
+    elif event == "pat":
+        phrases = AMBIENT_PAT_PHRASES.get(language, AMBIENT_PAT_PHRASES["en"])
+    elif event == "nap":
+        return NAP_PHRASE
     else:
         phrases = AMBIENT_SPEECH_PHRASES.get(language, AMBIENT_SPEECH_PHRASES["en"])
     if not phrases:

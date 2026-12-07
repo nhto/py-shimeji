@@ -275,6 +275,9 @@ py-shimeji/
 │   └── locale.py    # localized(), language pickers
 ├── tests/           # pytest unit tests
 ├── states.py        # PetState enum and FSM
+├── pet_life.py      # Nap timing and fast-typing burst detection
+├── pet_life_controller.py  # Applies naps and typing reactions to pets
+├── desk_activity.py # Local activity clock (key times only, no key codes)
 ├── pet_window.py    # Window, input, physics, rendering
 ├── surfaces.py      # Walkable ledges from desktop windows (Windows)
 ├── display.py       # Monitor / taskbar geometry change handling
@@ -421,11 +424,14 @@ python scripts/convert_codex_pet.py "C:\Users\you\.codex\pets\codie"
 ## Controls
 
 - **Left-click + drag** — pick up a pet (DRAGGED state); disable **Click-through** in the tray first if it is enabled
+- **Left-click + drag on the head** — a short rub pats the pet (it leans toward the cursor and says something pleased). A longer pull still picks the pet up
 - **Double-click** — poke the pet (random phrase, brief sit, or walk-in-place animation)
 - **Right-click** — open the tray menu at the pet
 - **Release on floor** — return to walking / idle
 - **Release in mid-air** — FALLING until the nearest ledge or floor
-- **System tray** — show/hide each pet, chat, **Preferences** (API key and UI language), **Change pet name...**, **Pet behavior...**, **Weather** (Hong Kong), **Outlook** (Windows), pause pets (reduce motion), toggle click-through, change sprite folders, check for updates, or quit
+- **Fast typing (Windows)** — after a few seconds of quick typing, one pet huffs and sits briefly. Only key-down timing is used; the keys themselves are not recorded
+- **Quiet desk** — after 8 idle minutes (2 minutes between 11pm and 5am) pets sit and show `Zzz…` until you move the mouse, type, or click them
+- **System tray** — show/hide each pet, chat, **Preferences** (API key and UI language), **Change pet name...**, **Pet behavior...**, **Weather** (Hong Kong), **Outlook** (Windows), pause pets (reduce motion), toggle click-through, **Reset position**, change sprite folders, check for updates, or quit
 
 ### Global hotkeys (Windows)
 
@@ -448,6 +454,8 @@ Open **Pet behavior...** from the system tray to adjust:
 - **Cursor chase chance** — how often idle pets walk toward your mouse
 - **Number of pets** — 1–4; extra pets appear immediately without restarting
 - **Ambient speech bubbles** — short random phrases while pets wander, plus reactions when they bump or land
+- **React when you type quickly** — a pet huffs after a sustained burst of typing (Windows). Keystrokes are not recorded
+- **Doze when the desk is idle** — pets nap after a long pause, sooner late at night, and wake on the next mouse move, key, or click
 
 Settings are saved to `.app_settings.json` and take effect right away.
 

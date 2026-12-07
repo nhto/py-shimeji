@@ -19,8 +19,10 @@ from settings.behavior import (
     get_effective_gravity_px,
     get_effective_walk_speed_px,
     get_move_tick_ms,
+    get_nap_enabled,
     get_saved_pet_count,
     get_speed_percent,
+    get_typing_react_enabled,
     set_behavior_settings,
 )
 from settings.chat import (

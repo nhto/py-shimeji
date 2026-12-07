@@ -46,6 +46,8 @@ from config import (
     TRAY_PET_NAME_SAVED_MESSAGE_LABELS,
     TRAY_PREFERENCES_SAVED_MESSAGE_LABELS,
     TRAY_QUIT_LABELS,
+    TRAY_RESET_POSITION_LABELS,
+    TRAY_RESET_POSITION_TOOLTIP_LABELS,
     TRAY_CHECK_UPDATES_LABELS,
     TRAY_CHECKING_UPDATES_LABELS,
     TRAY_INSTALL_UPDATE_LABELS,
@@ -178,6 +180,7 @@ class SystemTray:
         self._weather_settings_action: QAction | None = None
         self._pause_pets_action: QAction | None = None
         self._click_through_action: QAction | None = None
+        self._reset_position_action: QAction | None = None
         self._start_with_windows_action: QAction | None = None
         self._launch_minimized_action: QAction | None = None
         self._check_updates_action: QAction | None = None
@@ -303,6 +306,10 @@ class SystemTray:
         self._click_through_action.setChecked(False)
         self._click_through_action.toggled.connect(self._set_click_through)
         menu.addAction(self._click_through_action)
+
+        self._reset_position_action = QAction("", menu)
+        self._reset_position_action.triggered.connect(self._reset_pet_positions)
+        menu.addAction(self._reset_position_action)
 
         if startup_ui_available():
             menu.addSeparator()
@@ -446,6 +453,13 @@ class SystemTray:
             )
             self._click_through_action.setToolTip(
                 localized(TRAY_CLICK_THROUGH_TOOLTIP_LABELS, lang)
+            )
+        if self._reset_position_action is not None:
+            self._reset_position_action.setText(
+                localized(TRAY_RESET_POSITION_LABELS, lang)
+            )
+            self._reset_position_action.setToolTip(
+                localized(TRAY_RESET_POSITION_TOOLTIP_LABELS, lang)
             )
         if self._start_with_windows_action is not None:
             self._start_with_windows_action.setText(
@@ -664,6 +678,11 @@ class SystemTray:
     def _set_click_through(self, enabled: bool) -> None:
         for pet in self._pets:
             pet.set_click_through(enabled)
+
+    def _reset_pet_positions(self) -> None:
+        for pet in self._pets:
+            if pet.isVisible():
+                pet.reset_to_corner()
 
     def _set_motion_paused(self, enabled: bool) -> None:
         for pet in self._pets:

@@ -58,8 +58,12 @@ from config import (
     AMBIENT_SPEECH_INTERVAL_MAX_MS,
     AMBIENT_SPEECH_INTERVAL_MIN_MS,
     DRAG_THRESHOLD_PX,
+    HEAD_PAT_MAX_TRAVEL_PX,
+    HEAD_PAT_ZONE_RATIO,
+    NAP_BUBBLE_MS,
     POKE_ANIMATION_MS,
     POKE_SIT_DURATION_MS,
+    TYPING_REACT_SIT_MS,
 )
 from settings.core import format_speech_bubble_text
 from speech_bubble import SpeechBubbleWindow
@@ -326,6 +330,11 @@ class PetWindow(QWidget):
         self._menu_hold: bool = False
         self._chat_hold: bool = False
         self._system_sleep_hold: bool = False
+        self._napping: bool = False
+        self._head_press: bool = False
+        self._patting: bool = False
+        self._pat_dx: int = 0
+        self._pat_dy: int = 0
         self._cursor_sit_active: bool = False
         self._cursor_still_ms: int = 0
         self._last_cursor_pos: QPoint | None = None
@@ -478,6 +487,7 @@ class PetWindow(QWidget):
         text: str,
         *,
         actions: list[tuple[str, Callable[[], None]]] | None = None,
+        duration_ms: int | None = None,
     ) -> None:
         """Show a short-lived speech bubble above the pet."""
         bubble_text = format_speech_bubble_text(text)
@@ -485,7 +495,11 @@ class PetWindow(QWidget):
             return
         if self._speech_bubble is None:
             self._speech_bubble = SpeechBubbleWindow(self)
-        self._speech_bubble.show_text(bubble_text, actions=actions)
+        self._speech_bubble.show_text(
+            bubble_text,
+            actions=actions,
+            duration_ms=duration_ms,
+        )
 
     def _reposition_speech_bubble(self) -> None:
         if self._speech_bubble is not None and self._speech_bubble.isVisible():
@@ -525,7 +539,7 @@ class PetWindow(QWidget):
         """Show a short ambient phrase when appropriate."""
         if not get_ambient_speech_enabled():
             return
-        if not self.isVisible() or self._motion_paused or self._menu_hold or self._chat_hold:
+        if not self.isVisible() or self._motion_paused or self._menu_hold or self._chat_hold or self._napping:
             return
         if self._is_dragging or self._fsm.state in (
             PetState.DRAGGED,
@@ -655,17 +669,152 @@ class PetWindow(QWidget):
         return True
 
     def wake_from_sleep(self) -> bool:
-        """Wake from PC sleep hold or a click-to-wake sit/sleep pose."""
+        """Wake from PC sleep hold, a nap, or a click-to-wake sit/sleep pose."""
         if self.wake_from_system_sleep():
+            self._napping = False
             return True
         if self._fsm.state == PetState.SIT and self._fsm.sit_until_click:
             self._fsm.wake_from_sit()
             if not self._motion_paused and not self._menu_hold and not self._chat_hold:
                 self._anim_timer.start()
                 self._move_timer.start()
+            self._napping = False
             self.update()
             return True
         return False
+
+    @property
+    def napping(self) -> bool:
+        """True while the pet is dozing from a quiet desk."""
+        return self._napping
+
+    def begin_nap(self) -> bool:
+        """Sit and doze until the user clicks or the desk becomes active again."""
+        if self._napping:
+            return True
+        if (
+            not self.isVisible()
+            or self._is_dragging
+            or self._motion_paused
+            or self._menu_hold
+            or self._chat_hold
+            or self._system_sleep_hold
+            or self._fsm.state in (PetState.FALLING, PetState.CLIMBING, PetState.DRAGGED)
+        ):
+            return False
+        self._napping = True
+        self._clear_head_pat()
+        self._cursor_sit_active = False
+        self._cursor_still_ms = 0
+        self._cursor_chase_ms_left = 0
+        self._cancel_poke_animation()
+        self._fsm.begin_sit(until_click=True)
+        self._frame_index = 0
+        self._anim_timer.start()
+        phrase = get_ambient_phrase("nap")
+        if phrase is not None:
+            self.show_speech_bubble(phrase, duration_ms=NAP_BUBBLE_MS)
+        self.update()
+        return True
+
+    def wake_from_nap(self) -> bool:
+        """Leave a desk nap and resume normal behavior."""
+        if not self._napping:
+            return False
+        self._hide_speech_bubble()
+        woke = self.wake_from_sleep()
+        self._napping = False
+        return woke
+
+    def can_react_to_typing(self) -> bool:
+        """Return whether this pet can show a fast-typing reaction."""
+        if (
+            not self.isVisible()
+            or self._napping
+            or self._is_dragging
+            or self._motion_paused
+            or self._menu_hold
+            or self._chat_hold
+            or self._system_sleep_hold
+        ):
+            return False
+        return self._fsm.state not in (
+            PetState.FALLING,
+            PetState.CLIMBING,
+            PetState.DRAGGED,
+        )
+
+    def react_to_typing(self) -> None:
+        """Huff and sit briefly after a sustained burst of typing."""
+        if not self.can_react_to_typing():
+            return
+        phrase = get_ambient_phrase("typing")
+        if phrase is not None:
+            self.show_speech_bubble(phrase)
+        self._cancel_poke_animation()
+        self._fsm.begin_sit_for(TYPING_REACT_SIT_MS)
+        self._frame_index = 0
+        self._anim_timer.start()
+        self.update()
+
+    def reset_to_corner(self) -> None:
+        """Move this pet to the lower-right of the primary screen."""
+        if self._is_dragging:
+            return
+        self._clear_head_pat()
+        if self._napping:
+            self.wake_from_nap()
+        screen = QGuiApplication.primaryScreen()
+        if screen is not None:
+            self._play_area = screen.availableGeometry()
+        else:
+            self._refresh_play_area()
+        gap = 12
+        x = (
+            self._play_area.right()
+            - self._pet_width
+            - gap
+            - self._pet_index * (self._pet_width // 2 + gap)
+        )
+        y = self._play_area.bottom() - self._pet_height + 1
+        self.move(self._clamp_x(x), self._clamp_y(y))
+        if self._system_sleep_hold:
+            self.update()
+            return
+        if self._motion_paused or self._menu_hold or self._chat_hold:
+            self._snap_to_nearest_support()
+            self._fsm.pause()
+            self._fsm.begin_sit()
+            self.update()
+            return
+        self._fsm.resume()
+        self._rebuild_surfaces_from_cache()
+        if self._is_on_support():
+            self._active_ledge = self._surfaces.find_ledge_at(self.pos().x(), self.pos().y())
+            self._fsm.begin_walking()
+        else:
+            self._active_ledge = None
+            self._fsm.force_state(PetState.FALLING)
+        self._anim_timer.start()
+        self._move_timer.start()
+        self.update()
+
+    def _clear_head_pat(self) -> None:
+        self._head_press = False
+        self._patting = False
+        self._pat_dx = 0
+        self._pat_dy = 0
+
+    def _finish_head_pat(self) -> None:
+        self._clear_head_pat()
+        phrase = get_ambient_phrase("pat")
+        if phrase is not None:
+            self.show_speech_bubble(phrase)
+        if not self._motion_paused and not self._menu_hold and not self._chat_hold:
+            self._fsm.begin_sit_for(POKE_SIT_DURATION_MS)
+            self._frame_index = 0
+            self._anim_timer.start()
+        self.update()
 
     def _enter_motion_pause(self) -> None:
         """Stop movement and sit still; dragging remains available."""
@@ -1554,6 +1703,7 @@ class PetWindow(QWidget):
         self._cursor_chase_ms_left = 0
         self._cancel_poke_animation()
         self._drag_offset = global_pos - self.frameGeometry().topLeft()
+        self._clear_head_pat()
         self._invalidate_sprite_display_cache()
         self._fsm.pause()
         self._fsm.force_state(PetState.DRAGGED)
@@ -1576,6 +1726,8 @@ class PetWindow(QWidget):
         self._drag_pending = True
         self._press_global_pos = event.globalPosition().toPoint()
         self._drag_offset = self._press_global_pos - self.frameGeometry().topLeft()
+        self._head_press = event.position().y() <= self.height() * HEAD_PAT_ZONE_RATIO
+        self._patting = False
         event.accept()
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:  # noqa: N802
@@ -1590,9 +1742,17 @@ class PetWindow(QWidget):
         if self._drag_pending and not self._is_dragging:
             if self._press_global_pos is not None:
                 pos = event.globalPosition().toPoint()
-                if (
-                    pos - self._press_global_pos
-                ).manhattanLength() >= DRAG_THRESHOLD_PX:
+                delta = pos - self._press_global_pos
+                travel = delta.manhattanLength()
+                if self._head_press and travel < HEAD_PAT_MAX_TRAVEL_PX:
+                    if travel >= DRAG_THRESHOLD_PX:
+                        self._patting = True
+                        self._pat_dx = max(-12, min(12, delta.x() // 3))
+                        self._pat_dy = max(-8, min(8, delta.y() // 4))
+                        self.update()
+                    return
+                if travel >= DRAG_THRESHOLD_PX:
+                    self._clear_head_pat()
                     self._start_drag_at(self._press_global_pos)
             if not self._is_dragging:
                 return
@@ -1607,9 +1767,16 @@ class PetWindow(QWidget):
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:  # noqa: N802
         if event.button() != Qt.MouseButton.LeftButton:
             return
+        if self._patting and not self._is_dragging:
+            self._drag_pending = False
+            self._press_global_pos = None
+            self._finish_head_pat()
+            event.accept()
+            return
         if self._drag_pending and not self._is_dragging:
             self._drag_pending = False
             self._press_global_pos = None
+            self._clear_head_pat()
             event.accept()
             return
         if not self._is_dragging:
@@ -1643,6 +1810,8 @@ class PetWindow(QWidget):
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Source)
         painter.fillRect(self.rect(), Qt.GlobalColor.transparent)
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+        if self._pat_dx or self._pat_dy:
+            painter.translate(self._pat_dx, self._pat_dy)
 
         frames = self._sprites.frames_for_state(self._fsm.state)
         pixmap: QPixmap | None = None
@@ -1779,7 +1948,7 @@ class PetWindow(QWidget):
         # Eyes shift with facing direction; half-lidded while sitting.
         eye_dx = 7 * self._fsm.direction
         eye_y = -6
-        eye_h = 7 if self._fsm.state != PetState.SIT else 4
+        eye_h = 4 if self._fsm.state == PetState.SIT or self._patting else 7
         for side in (-1, 1):
             ex = side * 10 + eye_dx * 0.3
             painter.setPen(Qt.PenStyle.NoPen)

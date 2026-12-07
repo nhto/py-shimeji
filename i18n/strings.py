@@ -394,6 +394,30 @@ BEHAVIOR_AMBIENT_HINT_LABELS: dict[str, str] = {
     "zh-Hant": "寵物閒逛時會偶爾說些簡短的話。",
 }
 
+BEHAVIOR_TYPING_LABELS: dict[str, str] = {
+    "en": "React when you type quickly",
+    "zh-Hans": "快速打字时做出反应",
+    "zh-Hant": "快速打字時做出反應",
+}
+
+BEHAVIOR_TYPING_HINT_LABELS: dict[str, str] = {
+    "en": "After a few seconds of fast typing, a pet huffs along. Keystrokes are not recorded.",
+    "zh-Hans": "连续快速打字几秒后，一只宠物会跟着喘口气。不会记录按键内容。",
+    "zh-Hant": "連續快速打字幾秒後，一隻寵物會跟著喘口氣。不會記錄按鍵內容。",
+}
+
+BEHAVIOR_NAP_LABELS: dict[str, str] = {
+    "en": "Doze when the desk is idle",
+    "zh-Hans": "长时间无操作时打盹",
+    "zh-Hant": "長時間無操作時打盹",
+}
+
+BEHAVIOR_NAP_HINT_LABELS: dict[str, str] = {
+    "en": "Pets sit with Zzz after 8 quiet minutes, or 2 minutes between 11pm and 5am. Mouse, typing, or a click wakes them.",
+    "zh-Hans": "闲置 8 分钟后坐下打盹；晚上 11 点到凌晨 5 点只需 2 分钟。移动鼠标、打字或点击即可唤醒。",
+    "zh-Hant": "閒置 8 分鐘後坐下打盹；晚上 11 點到凌晨 5 點只需 2 分鐘。移動滑鼠、打字或點擊即可喚醒。",
+}
+
 BEHAVIOR_SAVE_LABELS: dict[str, str] = {
     "en": "Save",
     "zh-Hans": "保存",
@@ -416,6 +440,18 @@ TRAY_CLICK_THROUGH_TOOLTIP_LABELS: dict[str, str] = {
     "en": "When enabled, pets ignore the mouse. Disable to drag them.",
     "zh-Hans": "启用后宠物会忽略鼠标。关闭后可拖动。",
     "zh-Hant": "啟用後寵物會忽略滑鼠。關閉後可拖動。",
+}
+
+TRAY_RESET_POSITION_LABELS: dict[str, str] = {
+    "en": "Reset position",
+    "zh-Hans": "重置位置",
+    "zh-Hant": "重置位置",
+}
+
+TRAY_RESET_POSITION_TOOLTIP_LABELS: dict[str, str] = {
+    "en": "Move every pet to the lower-right of the main screen.",
+    "zh-Hans": "把所有宠物移回主屏幕右下角。",
+    "zh-Hant": "把所有寵物移回主畫面右下角。",
 }
 
 TRAY_PAUSE_PETS_LABELS: dict[str, str] = {

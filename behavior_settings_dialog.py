@@ -24,6 +24,8 @@ from config import (
     BEHAVIOR_DIALOG_TITLE_LABELS,
     BEHAVIOR_AMBIENT_HINT_LABELS,
     BEHAVIOR_AMBIENT_LABELS,
+    BEHAVIOR_NAP_HINT_LABELS,
+    BEHAVIOR_NAP_LABELS,
     BEHAVIOR_PET_COUNT_HINT_LABELS,
     BEHAVIOR_PET_COUNT_LABELS,
     BEHAVIOR_SAVE_LABELS,
@@ -31,14 +33,18 @@ from config import (
     BEHAVIOR_SPEED_LABELS,
     BEHAVIOR_SPEED_PERCENT_MAX,
     BEHAVIOR_SPEED_PERCENT_MIN,
+    BEHAVIOR_TYPING_HINT_LABELS,
+    BEHAVIOR_TYPING_LABELS,
     CHAT_WINDOW_GAP_PX,
     MAX_PET_COUNT,
     MIN_PET_COUNT,
     get_ambient_speech_enabled,
     get_chat_language,
     get_cursor_chase_chance,
+    get_nap_enabled,
     get_saved_pet_count,
     get_speed_percent,
+    get_typing_react_enabled,
     localized,
     set_behavior_settings,
 )
@@ -150,6 +156,20 @@ class BehaviorSettingsDialog(QDialog):
         self._ambient_hint.setStyleSheet(DIALOG_HINT_STYLE)
         layout.addWidget(self._ambient_hint)
 
+        self._typing_checkbox = QCheckBox()
+        layout.addWidget(self._typing_checkbox)
+        self._typing_hint = QLabel()
+        self._typing_hint.setWordWrap(True)
+        self._typing_hint.setStyleSheet(DIALOG_HINT_STYLE)
+        layout.addWidget(self._typing_hint)
+
+        self._nap_checkbox = QCheckBox()
+        layout.addWidget(self._nap_checkbox)
+        self._nap_hint = QLabel()
+        self._nap_hint.setWordWrap(True)
+        self._nap_hint.setStyleSheet(DIALOG_HINT_STYLE)
+        layout.addWidget(self._nap_hint)
+
         self._button_box = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save
             | QDialogButtonBox.StandardButton.Cancel
@@ -165,6 +185,8 @@ class BehaviorSettingsDialog(QDialog):
         self._chase_slider.setValue(round(get_cursor_chase_chance() * 100))
         self._pet_count_spin.setValue(get_saved_pet_count())
         self._ambient_checkbox.setChecked(get_ambient_speech_enabled())
+        self._typing_checkbox.setChecked(get_typing_react_enabled())
+        self._nap_checkbox.setChecked(get_nap_enabled())
 
     def _update_speed_label(self, value: int) -> None:
         self._speed_label.setText(
@@ -191,6 +213,10 @@ class BehaviorSettingsDialog(QDialog):
         )
         self._ambient_checkbox.setText(localized(BEHAVIOR_AMBIENT_LABELS, language))
         self._ambient_hint.setText(localized(BEHAVIOR_AMBIENT_HINT_LABELS, language))
+        self._typing_checkbox.setText(localized(BEHAVIOR_TYPING_LABELS, language))
+        self._typing_hint.setText(localized(BEHAVIOR_TYPING_HINT_LABELS, language))
+        self._nap_checkbox.setText(localized(BEHAVIOR_NAP_LABELS, language))
+        self._nap_hint.setText(localized(BEHAVIOR_NAP_HINT_LABELS, language))
         if self._save_button is not None:
             self._save_button.setText(localized(BEHAVIOR_SAVE_LABELS, language))
         if self._cancel_button is not None:
@@ -204,6 +230,8 @@ class BehaviorSettingsDialog(QDialog):
             cursor_chase_chance=self._chase_slider.value() / 100.0,
             pet_count=self._pet_count_spin.value(),
             ambient_speech_enabled=self._ambient_checkbox.isChecked(),
+            typing_react_enabled=self._typing_checkbox.isChecked(),
+            nap_enabled=self._nap_checkbox.isChecked(),
         )
         self.accept()
 

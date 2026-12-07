@@ -52,6 +52,7 @@ class SpeechBubbleWindow(QWidget):
         text: str,
         *,
         actions: list[BubbleAction] | None = None,
+        duration_ms: int | None = None,
     ) -> None:
         """Display text above the pet for a few seconds."""
         self._text = text
@@ -62,7 +63,7 @@ class SpeechBubbleWindow(QWidget):
         self.reposition()
         self.show()
         self.raise_()
-        self._hide_timer.start(SPEECH_BUBBLE_DURATION_MS)
+        self._hide_timer.start(duration_ms or SPEECH_BUBBLE_DURATION_MS)
 
     def reposition(self) -> None:
         """Keep the bubble centered above the pet."""
