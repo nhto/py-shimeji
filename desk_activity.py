@@ -1,7 +1,7 @@
 """Local desk-activity clock.
 
-On Windows, a low-level keyboard hook records key-down *times* so pets can
-tell a fast typing burst from a quiet desk. Virtual-key codes are not stored.
+On Windows, low-level hooks record key-down times plus click and wheel counts so
+pets can react as you work. Virtual-key codes and pointer positions are not stored.
 Idle time comes from ``GetLastInputInfo``, which also covers the mouse.
 Other platforms only notice cursor movement reported by the caller.
 """
@@ -23,10 +23,12 @@ def monotonic_ms() -> int:
 
 @dataclass(frozen=True)
 class ActivitySnapshot:
-    """Recent activity times. No key codes or pointer coordinates."""
+    """Recent activity times and gesture counts. No key codes or pointer coordinates."""
 
     last_input_ms: int
     key_times_ms: tuple[int, ...]
+    click_count: int = 0
+    wheel_count: int = 0
 
 
 class DeskActivity:
@@ -35,11 +37,15 @@ class DeskActivity:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._key_times: deque[int] = deque()
+        self._click_count = 0
+        self._wheel_count = 0
         self._manual_last_input_ms = monotonic_ms()
         self._thread: threading.Thread | None = None
         self._thread_id = 0
         self._hook = None
+        self._mouse_hook = None
         self._callback = None
+        self._mouse_callback = None
         self._running = False
 
     def start(self) -> None:
@@ -81,8 +87,15 @@ class DeskActivity:
             self._prune_locked(now)
             keys = tuple(self._key_times)
             manual = self._manual_last_input_ms
+            clicks = self._click_count
+            wheels = self._wheel_count
         os_last = self._os_last_input_ms(now)
-        return ActivitySnapshot(last_input_ms=max(manual, os_last), key_times_ms=keys)
+        return ActivitySnapshot(
+            last_input_ms=max(manual, os_last),
+            key_times_ms=keys,
+            click_count=clicks,
+            wheel_count=wheels,
+        )
 
     def _note_key_down(self) -> None:
         now = monotonic_ms()
@@ -90,6 +103,16 @@ class DeskActivity:
             self._key_times.append(now)
             self._manual_last_input_ms = now
             self._prune_locked(now)
+
+    def _note_click(self) -> None:
+        with self._lock:
+            self._click_count += 1
+            self._manual_last_input_ms = monotonic_ms()
+
+    def _note_wheel(self) -> None:
+        with self._lock:
+            self._wheel_count += 1
+            self._manual_last_input_ms = monotonic_ms()
 
     def _prune_locked(self, now_ms: int) -> None:
         while self._key_times and now_ms - self._key_times[0] > _KEY_HISTORY_MS:
@@ -122,8 +145,14 @@ class DeskActivity:
         user32 = ctypes.WinDLL("user32", use_last_error=True)
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         wh_keyboard_ll = 13
+        wh_mouse_ll = 14
         wm_keydown = 0x0100
         wm_syskeydown = 0x0104
+        wm_lbutton = 0x0201
+        wm_rbutton = 0x0204
+        wm_mbutton = 0x0207
+        wm_mousewheel = 0x020A
+        wm_mousehwheel = 0x020E
         llkhf_up = 0x80
 
         class KBDLLHOOKSTRUCT(ctypes.Structure):
@@ -150,7 +179,16 @@ class DeskActivity:
                     self._note_key_down()
             return user32.CallNextHookEx(None, n_code, w_param, l_param)
 
+        def _on_mouse(n_code: int, w_param: int, l_param: int) -> int:
+            if n_code >= 0:
+                if w_param in (wm_lbutton, wm_rbutton, wm_mbutton):
+                    self._note_click()
+                elif w_param in (wm_mousewheel, wm_mousehwheel):
+                    self._note_wheel()
+            return user32.CallNextHookEx(None, n_code, w_param, l_param)
+
         self._callback = hookproc(_on_key)
+        self._mouse_callback = hookproc(_on_mouse)
         user32.SetWindowsHookExW.argtypes = [
             ctypes.c_int,
             hookproc,
@@ -175,10 +213,17 @@ class DeskActivity:
         ]
         user32.GetMessageW.restype = ctypes.c_int
         self._thread_id = int(kernel32.GetCurrentThreadId())
+        module = kernel32.GetModuleHandleW(None)
         self._hook = user32.SetWindowsHookExW(
             wh_keyboard_ll,
             self._callback,
-            kernel32.GetModuleHandleW(None),
+            module,
+            0,
+        )
+        self._mouse_hook = user32.SetWindowsHookExW(
+            wh_mouse_ll,
+            self._mouse_callback,
+            module,
             0,
         )
 
@@ -187,6 +232,9 @@ class DeskActivity:
             user32.TranslateMessage(ctypes.byref(message))
             user32.DispatchMessageW(ctypes.byref(message))
 
+        if self._mouse_hook:
+            user32.UnhookWindowsHookEx(self._mouse_hook)
+            self._mouse_hook = None
         if self._hook:
             user32.UnhookWindowsHookEx(self._hook)
             self._hook = None

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import random
+import time
 from collections import deque
 from collections.abc import Callable
 from pathlib import Path
@@ -66,6 +67,7 @@ from config import (
     TYPING_REACT_SIT_MS,
 )
 from settings.core import format_speech_bubble_text
+from pet_life import facing_for_cursor
 from speech_bubble import SpeechBubbleWindow
 from states import PetState, PetStateMachine
 from surfaces import (
@@ -331,6 +333,7 @@ class PetWindow(QWidget):
         self._chat_hold: bool = False
         self._system_sleep_hold: bool = False
         self._napping: bool = False
+        self._huff_until_ms: int = 0
         self._head_press: bool = False
         self._patting: bool = False
         self._pat_dx: int = 0
@@ -752,9 +755,65 @@ class PetWindow(QWidget):
         if phrase is not None:
             self.show_speech_bubble(phrase)
         self._cancel_poke_animation()
+        self._huff_until_ms = int(time.monotonic() * 1000) + TYPING_REACT_SIT_MS
         self._fsm.begin_sit_for(TYPING_REACT_SIT_MS)
         self._frame_index = 0
         self._anim_timer.start()
+        self.update()
+
+    def look_toward(self, cursor_x: int) -> None:
+        """Turn idle or resting pets toward the cursor."""
+        if self._napping or not self.can_react_to_typing():
+            return
+        if self._fsm.state not in (PetState.IDLE, PetState.SIT) and not self._poke_anim_active:
+            return
+        direction = facing_for_cursor(
+            self.frameGeometry().center().x(),
+            cursor_x,
+            self._fsm.direction,
+        )
+        if direction == self._fsm.direction:
+            return
+        self._fsm.set_direction(direction)
+        self.update()
+
+    def notice_action(self, kind: str) -> None:
+        """Play a short in-place reaction to a key, click, wheel, or mouse gesture."""
+        if not self.can_react_to_typing():
+            return
+        if int(time.monotonic() * 1000) < self._huff_until_ms:
+            return
+        if self._fsm.state == PetState.SIT and self._fsm.sit_until_click:
+            self.wake_from_sleep()
+        if kind == "click":
+            phrase = get_ambient_phrase("poke") if random.random() < 0.22 else None
+            if phrase is not None:
+                self.show_speech_bubble(phrase)
+        duration_ms = {
+            "key": 520,
+            "click": 700,
+            "wheel": 520,
+            "mouse": 420,
+        }.get(kind, 520)
+        self._play_attention(duration_ms)
+
+    def _play_attention(self, duration_ms: int) -> None:
+        """Cycle walk frames in place so the pet notices without leaving its ledge."""
+        if self._motion_paused or self._menu_hold or self._chat_hold:
+            return
+        if self._poke_anim_active and self._fsm.state == PetState.WALKING:
+            self._poke_anim_token += 1
+            token = self._poke_anim_token
+            QTimer.singleShot(duration_ms, lambda: self._end_poke_animation(token))
+            self.update()
+            return
+        self._poke_anim_active = True
+        self._frame_index = 0
+        self._fsm.force_state(PetState.WALKING)
+        self._anim_timer.start()
+        self._poke_anim_token += 1
+        token = self._poke_anim_token
+        QTimer.singleShot(duration_ms, lambda: self._end_poke_animation(token))
         self.update()
 
     def reset_to_corner(self) -> None:

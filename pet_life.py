@@ -19,6 +19,7 @@ NIGHT_START_HOUR = 23
 NIGHT_END_HOUR = 5
 
 ACTIVITY_WAKE_MS = 800
+LOOK_DEAD_ZONE_PX = 48
 
 
 def is_late_night(hour: int) -> bool:
@@ -72,3 +73,25 @@ def is_typing_burst(
         later - earlier <= TYPING_BURST_MAX_GAP_MS
         for earlier, later in zip(recent, recent[1:])
     )
+
+
+def count_new_keys(key_times_ms: tuple[int, ...] | list[int], seen_ms: int) -> tuple[int, int]:
+    """Return how many key-down times are newer than *seen_ms*, and the newest time."""
+    fresh = [timestamp for timestamp in key_times_ms if timestamp > seen_ms]
+    if not fresh:
+        return 0, seen_ms
+    return len(fresh), max(fresh)
+
+
+def facing_for_cursor(
+    pet_center_x: int,
+    cursor_x: int,
+    current_direction: int,
+    *,
+    dead_zone_px: int = LOOK_DEAD_ZONE_PX,
+) -> int:
+    """Face the cursor, keeping the current facing when the cursor is nearly above the pet."""
+    delta = cursor_x - pet_center_x
+    if abs(delta) <= dead_zone_px:
+        return current_direction
+    return 1 if delta > 0 else -1

@@ -4,6 +4,8 @@ from pet_life import (
     TYPING_BURST_MIN_KEYS,
     TYPING_BURST_MIN_SPAN_MS,
     TYPING_COOLDOWN_MS,
+    count_new_keys,
+    facing_for_cursor,
     idle_for_ms,
     is_late_night,
     is_typing_burst,
@@ -47,3 +49,18 @@ def test_typing_burst_needs_a_sustained_run() -> None:
 
     clustered = [now - 200 + index for index in range(TYPING_BURST_MIN_KEYS)]
     assert not is_typing_burst(clustered, now, 0)
+
+
+def test_count_new_keys_ignores_already_seen_times() -> None:
+    count, newest = count_new_keys((10, 20, 30), 20)
+    assert count == 1
+    assert newest == 30
+    count, newest = count_new_keys((10, 20), 30)
+    assert count == 0
+    assert newest == 30
+
+
+def test_facing_keeps_direction_inside_the_dead_zone() -> None:
+    assert facing_for_cursor(100, 120, -1) == -1
+    assert facing_for_cursor(100, 200, -1) == 1
+    assert facing_for_cursor(100, 10, 1) == -1

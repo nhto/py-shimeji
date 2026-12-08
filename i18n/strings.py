@@ -395,15 +395,15 @@ BEHAVIOR_AMBIENT_HINT_LABELS: dict[str, str] = {
 }
 
 BEHAVIOR_TYPING_LABELS: dict[str, str] = {
-    "en": "React when you type quickly",
-    "zh-Hans": "快速打字时做出反应",
-    "zh-Hant": "快速打字時做出反應",
+    "en": "React to keyboard and mouse",
+    "zh-Hans": "跟随键盘和鼠标做出反应",
+    "zh-Hant": "跟隨鍵盤和滑鼠做出反應",
 }
 
 BEHAVIOR_TYPING_HINT_LABELS: dict[str, str] = {
-    "en": "After a few seconds of fast typing, a pet huffs along. Keystrokes are not recorded.",
-    "zh-Hans": "连续快速打字几秒后，一只宠物会跟着喘口气。不会记录按键内容。",
-    "zh-Hant": "連續快速打字幾秒後，一隻寵物會跟著喘口氣。不會記錄按鍵內容。",
+    "en": "The nearest pet turns toward the cursor and moves in place when you type, click, or scroll. A long fast burst makes it huff. Keys and clicks are not recorded.",
+    "zh-Hans": "离光标最近的宠物会转向光标，并在打字、点击或滚动时原地动一下。连续快速打字会让它喘口气。不会记录按键或点击内容。",
+    "zh-Hant": "離游標最近的寵物會轉向游標，並在打字、點擊或捲動時原地動一下。連續快速打字會讓牠喘口氣。不會記錄按鍵或點擊內容。",
 }
 
 BEHAVIOR_NAP_LABELS: dict[str, str] = {
