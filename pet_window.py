@@ -6,7 +6,7 @@ import sys
 import random
 import time
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from PyQt6.QtCore import QPoint, QPointF, QRect, Qt, QTimer
@@ -50,8 +50,10 @@ from config import (
     get_effective_gravity_px,
     get_effective_walk_speed_px,
     get_move_tick_ms,
+    get_pet_opacity_percent,
     get_pet_sprites_dir,
     get_sprite_scale_percent,
+    set_saved_pet_opacity_percent,
     effective_pet_size,
     set_saved_pet_sprite_scale_percent,
     set_saved_pet_sprites_dir,
@@ -64,10 +66,18 @@ from config import (
     NAP_BUBBLE_MS,
     POKE_ANIMATION_MS,
     POKE_SIT_DURATION_MS,
+    TYPING_EFFORT_MS,
     TYPING_REACT_SIT_MS,
+    ATTENTION_SQUASH_MS,
+    get_typing_sweat_enabled,
 )
 from settings.core import format_speech_bubble_text
 from pet_life import facing_for_cursor
+from ecology_manifest import invalidate_ecology_manifest_cache
+from pet_hit_zones import HitZone, pointer_hit_zone
+from pet_idle_ecology import action_names_for_kind, random_short_idle_threshold_ms
+from pet_greeting import maybe_peer_greeting
+from shimeji_pack import resolve_named_action
 from speech_bubble import SpeechBubbleWindow
 from states import PetState, PetStateMachine
 from surfaces import (
@@ -327,14 +337,22 @@ class PetWindow(QWidget):
         self._click_through: bool = False
         self._motion_paused: bool = False
         self._context_menu_handler: Callable[[QPoint, PetWindow], None] | None = None
-        self._right_click_handled: bool = False
         self._peer_pets: list[PetWindow] = []
         self._menu_hold: bool = False
         self._chat_hold: bool = False
         self._system_sleep_hold: bool = False
         self._napping: bool = False
         self._huff_until_ms: int = 0
-        self._head_press: bool = False
+        self._effort_until_ms: int = 0
+        self._attention_until_ms: int = 0
+        self._calm_since_ms: int = int(time.monotonic() * 1000)
+        self._short_idle_threshold_ms: int = random_short_idle_threshold_ms()
+        self._ecology_cooldown_until_ms: int = 0
+        self._ecology_active: bool = False
+        self._ecology_token: int = 0
+        self._ecology_frames: list[QPixmap | None] = []
+        self._ecology_durations_ms: list[int] | None = None
+        self._pat_zone: HitZone | None = None
         self._patting: bool = False
         self._pat_dx: int = 0
         self._pat_dy: int = 0
@@ -350,10 +368,16 @@ class PetWindow(QWidget):
         self._pending_sprite_mask_pixmap: QPixmap | None = None
         self._sprite_mask_sync_scheduled: bool = False
         self._flipped_pixmap_cache: dict[tuple[PetState, int], QPixmap] = {}
+        self._opacity_percent = get_pet_opacity_percent(pet_index)
+        self._entrance_active = False
+        self._entrance_target_x = 0
+        self._startup_entrance_done = False
+        self._farewell_active = False
 
         self._fsm = PetStateMachine(self._on_fsm_state_changed, parent=self)
 
         self._setup_window()
+        self._apply_window_opacity()
         self._setup_timers()
         self._place_on_floor()
 
@@ -405,13 +429,87 @@ class PetWindow(QWidget):
     def sprite_scale_percent(self) -> int:
         return self._sprite_scale_percent
 
+    @property
+    def opacity_percent(self) -> int:
+        return self._opacity_percent
+
+    def _apply_window_opacity(self) -> None:
+        self.setWindowOpacity(max(0.25, min(1.0, self._opacity_percent / 100.0)))
+
+    def set_opacity_percent(self, opacity_percent: int) -> None:
+        from settings.core import (
+            PET_OPACITY_PERCENT_DEFAULT,
+            PET_OPACITY_PERCENT_MAX,
+            PET_OPACITY_PERCENT_MIN,
+        )
+        from settings.persistence import clamp_int
+
+        self._opacity_percent = clamp_int(
+            opacity_percent,
+            PET_OPACITY_PERCENT_MIN,
+            PET_OPACITY_PERCENT_MAX,
+            PET_OPACITY_PERCENT_DEFAULT,
+        )
+        set_saved_pet_opacity_percent(self._pet_index, self._opacity_percent)
+        self._apply_window_opacity()
+
+    def show_with_optional_entrance(self) -> None:
+        """Show the pet, optionally walking in from the screen edge once per launch."""
+        from settings.behavior import get_startup_entrance_enabled
+
+        if (
+            self._startup_entrance_done
+            or not get_startup_entrance_enabled()
+            or self._motion_paused
+        ):
+            self.show()
+            return
+
+        self._startup_entrance_done = True
+        self._refresh_play_area()
+        self._entrance_target_x = self.pos().x()
+        y = self.pos().y()
+        toward_right = self._entrance_target_x > self._play_area.center().x()
+        if toward_right:
+            start_x = self._play_area.left() - self._pet_width - 8
+            direction = 1
+        else:
+            start_x = self._play_area.right() + 8
+            direction = -1
+        self._fsm.pause()
+        self._entrance_active = True
+        self._fsm.set_direction(direction)
+        self._fsm.force_state(PetState.WALKING)
+        self.move(start_x, y)
+        self.show()
+
+    def begin_farewell(self) -> None:
+        """Brief sit and bubble before the application quits."""
+        if not self.isVisible():
+            return
+        self._farewell_active = True
+        self._cancel_ecology()
+        self._fsm.pause()
+        phrase = get_ambient_phrase("farewell")
+        if phrase is not None and get_ambient_speech_enabled():
+            self.show_speech_bubble(phrase)
+        from settings.core import QUIT_FAREWELL_MS
+
+        self._fsm.begin_sit_for(max(800, QUIT_FAREWELL_MS - 400))
+        self._frame_index = 0
+        self._anim_timer.start()
+        self.update()
+
     def reload_sprites(
         self,
         sprites_dir: Path,
         *,
         sprite_scale_percent: int | None = None,
+        opacity_percent: int | None = None,
     ) -> None:
         """Load a new PNG set for this pet and refresh the window."""
+        if opacity_percent is not None:
+            self.set_opacity_percent(opacity_percent)
         if sprite_scale_percent is not None:
             from settings.core import (
                 SPRITE_SCALE_PERCENT_DEFAULT,
@@ -438,6 +536,7 @@ class PetWindow(QWidget):
         self._anim_elapsed_ms = 0
         self._invalidate_sprite_display_cache()
         set_saved_pet_sprites_dir(self._pet_index, sprites_dir)
+        invalidate_ecology_manifest_cache(sprites_dir)
         self._refresh_play_area()
         if self._surface_coordinator is not None:
             self._surface_coordinator.rebuild_pet(self)
@@ -705,6 +804,8 @@ class PetWindow(QWidget):
             or self._fsm.state in (PetState.FALLING, PetState.CLIMBING, PetState.DRAGGED)
         ):
             return False
+        if self._ecology_active:
+            self._cancel_ecology()
         self._napping = True
         self._clear_head_pat()
         self._cursor_sit_active = False
@@ -755,11 +856,138 @@ class PetWindow(QWidget):
         if phrase is not None:
             self.show_speech_bubble(phrase)
         self._cancel_poke_animation()
-        self._huff_until_ms = int(time.monotonic() * 1000) + TYPING_REACT_SIT_MS
+        now_ms = int(time.monotonic() * 1000)
+        self._huff_until_ms = now_ms + TYPING_REACT_SIT_MS
+        if get_typing_sweat_enabled():
+            self._effort_until_ms = now_ms + TYPING_EFFORT_MS
         self._fsm.begin_sit_for(TYPING_REACT_SIT_MS)
         self._frame_index = 0
         self._anim_timer.start()
         self.update()
+
+    @property
+    def ecology_active(self) -> bool:
+        return self._ecology_active
+
+    def calm_idle_ms(self, now_ms: int) -> int:
+        """Milliseconds in a continuous IDLE/SIT stretch."""
+        if self._calm_since_ms <= 0:
+            return 0
+        return max(0, now_ms - self._calm_since_ms)
+
+    def short_idle_threshold_ms(self) -> int:
+        return self._short_idle_threshold_ms
+
+    def ecology_cooldown_until_ms(self) -> int:
+        return self._ecology_cooldown_until_ms
+
+    def mark_ecology_cooldown(self, now_ms: int) -> None:
+        from pet_idle_ecology import SHORT_IDLE_COOLDOWN_MS
+
+        self._ecology_cooldown_until_ms = now_ms + SHORT_IDLE_COOLDOWN_MS
+
+    def can_play_ecology(self) -> bool:
+        if (
+            not self.isVisible()
+            or self._napping
+            or self._is_dragging
+            or self._motion_paused
+            or self._menu_hold
+            or self._chat_hold
+            or self._system_sleep_hold
+            or self._ecology_active
+        ):
+            return False
+        return self._fsm.state in (PetState.IDLE, PetState.SIT)
+
+    def try_begin_ecology(
+        self,
+        kind: str,
+        *,
+        action_names: Sequence[str] | None = None,
+        max_duration_ms: int | None = None,
+    ) -> bool:
+        """Play a named idle-ecology performance."""
+        if not self.can_play_ecology():
+            return False
+        names = tuple(action_names) if action_names else tuple(action_names_for_kind(kind))
+        animation = resolve_named_action(self._sprites_dir, names)
+        frames: list[QPixmap | None] = []
+        durations: list[int] | None = None
+        if animation is not None:
+            frames = [
+                _prepare_sprite(path, self._pet_width, self._pet_height)
+                if path.is_file()
+                else None
+                for path in animation.paths
+            ]
+            durations = animation.durations_ms
+        if not any(frame is not None for frame in frames):
+            frames = self._sprites.frames_for_state(PetState.SIT)
+            durations = None
+        if not any(frame is not None for frame in frames):
+            return False
+
+        duration_ms = self._ecology_playback_ms(frames, durations)
+        if max_duration_ms is not None:
+            duration_ms = min(duration_ms, max_duration_ms)
+        phrase = get_ambient_phrase(f"ecology_{kind}")
+        if phrase is not None and get_ambient_speech_enabled():
+            self.show_speech_bubble(phrase)
+
+        self._cancel_poke_animation()
+        self._clear_ecology(emit=False)
+        self._fsm.pause()
+        self._ecology_active = True
+        self._ecology_frames = frames
+        self._ecology_durations_ms = durations
+        self._frame_index = 0
+        self._anim_elapsed_ms = 0
+        self._ecology_token += 1
+        token = self._ecology_token
+        self._fsm.force_state(PetState.SIT)
+        self._anim_timer.start()
+        QTimer.singleShot(duration_ms, lambda: self._end_ecology(token))
+        self.update()
+        return True
+
+    def _ecology_playback_ms(
+        self,
+        frames: list[QPixmap | None],
+        durations: list[int] | None,
+    ) -> int:
+        if durations is not None and len(durations) == len(frames):
+            total = sum(durations)
+        else:
+            total = len(frames) * ANIMATION_INTERVAL_MS
+        return max(1_500, min(total, 12_000))
+
+    def _end_ecology(self, token: int) -> None:
+        if token != self._ecology_token:
+            return
+        self._clear_ecology()
+        self._fsm.resume()
+        self._fsm.force_state(PetState.IDLE)
+        now_ms = int(time.monotonic() * 1000)
+        self._calm_since_ms = now_ms
+        self._short_idle_threshold_ms = random_short_idle_threshold_ms()
+        self.update()
+
+    def _clear_ecology(self, *, emit: bool = True) -> None:
+        if not self._ecology_active and not self._ecology_frames:
+            return
+        self._ecology_active = False
+        self._ecology_frames = []
+        self._ecology_durations_ms = None
+        if emit:
+            self.update()
+
+    def _cancel_ecology(self) -> None:
+        was_active = self._ecology_active
+        self._ecology_token += 1
+        self._clear_ecology()
+        if was_active:
+            self._fsm.resume()
 
     def look_toward(self, cursor_x: int) -> None:
         """Turn idle or resting pets toward the cursor."""
@@ -801,6 +1029,8 @@ class PetWindow(QWidget):
         """Cycle walk frames in place so the pet notices without leaving its ledge."""
         if self._motion_paused or self._menu_hold or self._chat_hold:
             return
+        now_ms = int(time.monotonic() * 1000)
+        self._attention_until_ms = now_ms + min(ATTENTION_SQUASH_MS, duration_ms)
         if self._poke_anim_active and self._fsm.state == PetState.WALKING:
             self._poke_anim_token += 1
             token = self._poke_anim_token
@@ -859,7 +1089,7 @@ class PetWindow(QWidget):
         self.update()
 
     def _clear_head_pat(self) -> None:
-        self._head_press = False
+        self._pat_zone = None
         self._patting = False
         self._pat_dx = 0
         self._pat_dy = 0
@@ -873,6 +1103,14 @@ class PetWindow(QWidget):
             self._fsm.begin_sit_for(POKE_SIT_DURATION_MS)
             self._frame_index = 0
             self._anim_timer.start()
+        self.update()
+
+    def _finish_cheek_pat(self) -> None:
+        self._clear_head_pat()
+        phrase = get_ambient_phrase("cheek")
+        if phrase is not None:
+            self.show_speech_bubble(phrase)
+        self._play_attention(ATTENTION_SQUASH_MS)
         self.update()
 
     def _enter_motion_pause(self) -> None:
@@ -1210,6 +1448,15 @@ class PetWindow(QWidget):
         self.clearMask()
 
     def _on_fsm_state_changed(self, old: PetState, new: PetState) -> None:
+        now_ms = int(time.monotonic() * 1000)
+        if new in (PetState.IDLE, PetState.SIT):
+            if old not in (PetState.IDLE, PetState.SIT):
+                self._calm_since_ms = now_ms
+                self._short_idle_threshold_ms = random_short_idle_threshold_ms()
+        else:
+            self._calm_since_ms = 0
+            if self._ecology_active:
+                self._cancel_ecology()
         self._frame_index = 0
         self._anim_elapsed_ms = 0
         self._invalidate_sprite_display_cache()
@@ -1235,16 +1482,28 @@ class PetWindow(QWidget):
             or self._fsm.state == PetState.DRAGGED
         ):
             return
-        frames = self._sprites.frames_for_state(self._fsm.state)
+        frames = self._active_animation_frames()
         if not frames:
             return
-        duration = self._sprites.frame_duration_ms(self._fsm.state, self._frame_index)
+        duration = self._active_frame_duration_ms(frames)
         self._anim_elapsed_ms += ANIMATION_INTERVAL_MS
         if self._anim_elapsed_ms < duration:
             return
         self._anim_elapsed_ms -= duration
         self._frame_index = (self._frame_index + 1) % len(frames)
         self.update()
+
+    def _active_animation_frames(self) -> list[QPixmap | None]:
+        if self._ecology_active and self._ecology_frames:
+            return self._ecology_frames
+        return self._sprites.frames_for_state(self._fsm.state)
+
+    def _active_frame_duration_ms(self, frames: list[QPixmap | None]) -> int:
+        if self._ecology_active and self._ecology_durations_ms is not None:
+            durations = self._ecology_durations_ms
+            if self._frame_index < len(durations):
+                return durations[self._frame_index]
+        return self._sprites.frame_duration_ms(self._fsm.state, self._frame_index)
 
     def _on_movement_tick(self) -> None:
         if (
@@ -1253,6 +1512,9 @@ class PetWindow(QWidget):
             or self._menu_hold
             or self._chat_hold
         ):
+            return
+        if self._entrance_active:
+            self._entrance_walk_tick()
             return
         if self._fsm.state == PetState.WALKING:
             if not self._poke_anim_active:
@@ -1270,6 +1532,26 @@ class PetWindow(QWidget):
                 self._maybe_start_cursor_chase()
         elif self._fsm.state == PetState.SIT and self._cursor_sit_active:
             self._monitor_cursor_sit()
+
+    def _entrance_walk_tick(self) -> None:
+        pos = self.pos()
+        step = get_effective_walk_speed_px() * self._fsm.direction
+        new_x = pos.x() + step
+        target = self._entrance_target_x
+        if (self._fsm.direction > 0 and new_x >= target) or (
+            self._fsm.direction < 0 and new_x <= target
+        ):
+            self.move(self._clamp_x(target), pos.y())
+            self._finish_startup_entrance()
+            return
+        self.move(self._clamp_x(new_x), pos.y())
+        self.update()
+
+    def _finish_startup_entrance(self) -> None:
+        self._entrance_active = False
+        self._fsm.resume()
+        self._fsm.force_state(PetState.IDLE)
+        self.update()
 
     def _horizontal_walk_tick(self) -> None:
         self._move_on_ledge(self._fsm.direction, allow_climb=True)
@@ -1513,6 +1795,7 @@ class PetWindow(QWidget):
 
             self._nudge_on_ledge(nudge)
             peer.apply_peer_nudge(-nudge)
+            maybe_peer_greeting(self, peer)
             self.try_ambient_speech("bump")
             self._fsm.flip_direction()
             if self._fsm.state == PetState.CHASING_CURSOR:
@@ -1666,15 +1949,12 @@ class PetWindow(QWidget):
     def contextMenuEvent(self, event: QContextMenuEvent) -> None:  # noqa: N802
         if self._click_through:
             return
-        if self._right_click_handled:
-            self._right_click_handled = False
-            event.accept()
-            return
-        self._right_click_at(event.globalPos())
         event.accept()
+        global_pos = event.globalPos()
+        # Defer: QMenu must not run a nested loop inside contextMenuEvent (Windows crash).
+        QTimer.singleShot(0, lambda pos=global_pos: self._right_click_at(pos))
 
     def _right_click_at(self, global_pos: QPoint) -> None:
-        self.begin_menu_hold()
         if self._context_menu_handler is not None:
             self._context_menu_handler(global_pos, self)
 
@@ -1772,9 +2052,6 @@ class PetWindow(QWidget):
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
         if event.button() == Qt.MouseButton.RightButton:
-            if not self._click_through:
-                self._right_click_at(event.globalPosition().toPoint())
-                self._right_click_handled = True
             event.accept()
             return
         if event.button() != Qt.MouseButton.LeftButton:
@@ -1785,7 +2062,8 @@ class PetWindow(QWidget):
         self._drag_pending = True
         self._press_global_pos = event.globalPosition().toPoint()
         self._drag_offset = self._press_global_pos - self.frameGeometry().topLeft()
-        self._head_press = event.position().y() <= self.height() * HEAD_PAT_ZONE_RATIO
+        height = max(1, self.height())
+        self._pat_zone = pointer_hit_zone(event.position().y() / height)
         self._patting = False
         event.accept()
 
@@ -1803,7 +2081,7 @@ class PetWindow(QWidget):
                 pos = event.globalPosition().toPoint()
                 delta = pos - self._press_global_pos
                 travel = delta.manhattanLength()
-                if self._head_press and travel < HEAD_PAT_MAX_TRAVEL_PX:
+                if self._pat_zone in ("head", "cheek") and travel < HEAD_PAT_MAX_TRAVEL_PX:
                     if travel >= DRAG_THRESHOLD_PX:
                         self._patting = True
                         self._pat_dx = max(-12, min(12, delta.x() // 3))
@@ -1829,7 +2107,10 @@ class PetWindow(QWidget):
         if self._patting and not self._is_dragging:
             self._drag_pending = False
             self._press_global_pos = None
-            self._finish_head_pat()
+            if self._pat_zone == "cheek":
+                self._finish_cheek_pat()
+            else:
+                self._finish_head_pat()
             event.accept()
             return
         if self._drag_pending and not self._is_dragging:
@@ -1872,7 +2153,17 @@ class PetWindow(QWidget):
         if self._pat_dx or self._pat_dy:
             painter.translate(self._pat_dx, self._pat_dy)
 
-        frames = self._sprites.frames_for_state(self._fsm.state)
+        now_ms = int(time.monotonic() * 1000)
+        attention = now_ms < self._attention_until_ms
+        if attention:
+            painter.save()
+            center_x = self.width() / 2
+            center_y = self.height() / 2
+            painter.translate(center_x, center_y)
+            painter.scale(1.03, 0.97)
+            painter.translate(-center_x, -center_y)
+
+        frames = self._active_animation_frames()
         pixmap: QPixmap | None = None
         if frames:
             pixmap = frames[self._frame_index % len(frames)]
@@ -1886,7 +2177,29 @@ class PetWindow(QWidget):
             if not self._is_dragging:
                 self._schedule_sprite_mask_clear()
 
+        if attention:
+            painter.restore()
+
+        if now_ms < self._effort_until_ms and pixmap is not None and not pixmap.isNull():
+            self._paint_effort_drops(painter)
+
         painter.end()
+
+    def _paint_effort_drops(self, painter: QPainter) -> None:
+        """Small sweat drops during a typing effort burst."""
+        alpha = 200
+        if self._effort_until_ms - int(time.monotonic() * 1000) < 600:
+            alpha = 120
+        color = QColor(120, 190, 255, alpha)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QBrush(color))
+        w = self.width()
+        for cx, cy, radius in (
+            (int(w * 0.72), int(self.height() * 0.22), 3),
+            (int(w * 0.82), int(self.height() * 0.30), 4),
+            (int(w * 0.65), int(self.height() * 0.34), 2),
+        ):
+            painter.drawEllipse(QPoint(cx, cy), radius, radius + 1)
 
     def _current_sprite_mask_key(self) -> tuple[PetState, int, int]:
         return (self._fsm.state, self._frame_index, self._fsm.direction)

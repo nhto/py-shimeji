@@ -10,27 +10,21 @@ from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from api_key_dialog import open_preferences_dialog
 from behavior_settings_dialog import open_behavior_settings_dialog
-from chat_window import ChatWindow
 from config import (
     FALLBACK_BODY_COLOR,
     FALLBACK_OUTLINE_COLOR,
     MAX_PET_COUNT,
     MIN_PET_COUNT,
-    TRAY_API_KEY_CLEARED_MESSAGE_LABELS,
-    TRAY_API_KEY_SAVED_MESSAGE_LABELS,
     TRAY_BEHAVIOR_LABELS,
     TRAY_BEHAVIOR_SAVED_MESSAGE_LABELS,
     TRAY_CHANGE_SPRITES_LABELS,
     TRAY_CHANGE_PET_NAME_FOR_LABELS,
     TRAY_CHANGE_PET_NAME_LABELS,
-    TRAY_CHAT_LABELS,
     TRAY_CLICK_THROUGH_LABELS,
     TRAY_CLICK_THROUGH_TOOLTIP_LABELS,
     TRAY_HIDE_PET_LABELS,
     TRAY_LAUNCH_MINIMIZED_LABELS,
     TRAY_LAUNCH_MINIMIZED_TOOLTIP_LABELS,
-    TRAY_NO_API_KEY_MESSAGE_LABELS,
-    TRAY_NO_API_KEY_TITLE_LABELS,
     TRAY_OUTLOOK_CONNECT_FAILED_MESSAGE_LABELS,
     TRAY_OUTLOOK_CONNECT_FAILED_TITLE_LABELS,
     TRAY_OUTLOOK_CONNECT_LABELS,
@@ -42,6 +36,8 @@ from config import (
     TRAY_OUTLOOK_SETTINGS_SAVED_MESSAGE_LABELS,
     TRAY_PAUSE_PETS_LABELS,
     TRAY_PAUSE_PETS_TOOLTIP_LABELS,
+    TRAY_DESK_REACT_LABELS,
+    TRAY_DESK_REACT_TOOLTIP_LABELS,
     TRAY_PREFERENCE_LABELS,
     TRAY_PET_NAME_SAVED_MESSAGE_LABELS,
     TRAY_PREFERENCES_SAVED_MESSAGE_LABELS,
@@ -77,16 +73,16 @@ from config import (
     get_outlook_enabled,
     get_pet_name,
     get_pet_sprites_dir,
+    get_desk_input_react_enabled,
     get_saved_pet_visible,
     get_saved_pets_paused,
     get_start_with_windows,
     get_weather_enabled,
-    has_openrouter_api_key,
     localized,
-    localized_with_pet,
     outlook_integration_available,
     outlook_ui_available,
     set_launch_minimized,
+    set_desk_input_react_enabled,
     set_saved_pet_visible,
     set_saved_pets_paused,
     set_start_with_windows,
@@ -99,6 +95,7 @@ from weather_settings_dialog import open_weather_settings_dialog
 from pet_name_dialog import open_pet_name_dialog
 from pet_window import PetWindow
 from surfaces import SharedSurfaceCoordinator
+from pet_greeting import trigger_roster_greeting
 from sprite_picker_dialog import open_sprite_picker_dialog
 from update import UpdateInfo
 from update_ui import UpdateController
@@ -167,7 +164,6 @@ class SystemTray:
 
         self._visibility_actions: dict[int, QAction] = {}
         self._change_sprites_actions: dict[int, QAction] = {}
-        self._chat_action: QAction | None = None
         self._change_pet_name_action: QAction | None = None
         self._preferences_action: QAction | None = None
         self._behavior_action: QAction | None = None
@@ -179,6 +175,7 @@ class SystemTray:
         self._weather_enabled_action: QAction | None = None
         self._weather_settings_action: QAction | None = None
         self._pause_pets_action: QAction | None = None
+        self._desk_react_pause_action: QAction | None = None
         self._click_through_action: QAction | None = None
         self._reset_position_action: QAction | None = None
         self._start_with_windows_action: QAction | None = None
@@ -189,6 +186,7 @@ class SystemTray:
         self._quit_action: QAction | None = None
         self._hotkeys = GlobalHotkeyManager(parent=pets[0] if pets else None)
         self._updates = UpdateController(self)
+        self._quit_in_progress = False
 
         self._menu = self._build_menu()
         self._menu_host_pet: PetWindow | None = None
@@ -201,15 +199,6 @@ class SystemTray:
         if self._outlook_status is not None:
             self._outlook_status.status_changed.connect(self._on_outlook_status_changed)
             self._outlook_status.unread_count_changed.connect(self._on_outlook_unread_changed)
-
-        if not has_openrouter_api_key():
-            language = get_chat_language()
-            self._tray.showMessage(
-                localized(TRAY_NO_API_KEY_TITLE_LABELS, language),
-                localized_with_pet(TRAY_NO_API_KEY_MESSAGE_LABELS, language),
-                QSystemTrayIcon.MessageIcon.Information,
-                8_000,
-            )
 
         if self._updates.enabled:
             from PyQt6.QtCore import QTimer
@@ -229,7 +218,6 @@ class SystemTray:
         self._hotkeys.register("toggle_pause", self.toggle_motion_paused)
         self._hotkeys.register("toggle_click_through", self.toggle_click_through)
         self._hotkeys.register("toggle_pets_visible", self.toggle_all_pets_visible)
-        self._hotkeys.register("open_chat", self._open_chat)
         self._hotkeys.reload()
 
     def _build_menu(self) -> QMenu:
@@ -257,10 +245,6 @@ class SystemTray:
                 self._change_sprites_actions[index] = change_action
 
         menu.addSeparator()
-
-        self._chat_action = QAction("", menu)
-        self._chat_action.triggered.connect(self._open_chat)
-        menu.addAction(self._chat_action)
 
         self._change_pet_name_action = QAction("", menu)
         self._change_pet_name_action.triggered.connect(self._open_pet_name_dialog)
@@ -300,6 +284,12 @@ class SystemTray:
         self._pause_pets_action.setChecked(get_saved_pets_paused())
         self._pause_pets_action.toggled.connect(self._set_motion_paused)
         menu.addAction(self._pause_pets_action)
+
+        self._desk_react_pause_action = QAction("", menu)
+        self._desk_react_pause_action.setCheckable(True)
+        self._desk_react_pause_action.setChecked(not get_desk_input_react_enabled())
+        self._desk_react_pause_action.toggled.connect(self._set_desk_react_paused)
+        menu.addAction(self._desk_react_pause_action)
 
         self._click_through_action = QAction("", menu)
         self._click_through_action.setCheckable(True)
@@ -357,12 +347,12 @@ class SystemTray:
             old_menu.deleteLater()
 
     def show_context_menu(self, global_pos: QPoint, pet: PetWindow | None = None) -> None:
-        """Show the app menu at a screen position (e.g. pet right-click)."""
-        if self._menu_host_pet is not None and self._menu_host_pet is not pet:
-            self._menu_host_pet.end_menu_hold()
-        self._menu_host_pet = pet
-        self._refresh_menu_state()
-        self._menu.popup(global_pos)
+        """Show a pet context menu at a screen position (pet right-click)."""
+        if pet is None:
+            return
+        from pet_context_menu import show_pet_context_menu
+
+        show_pet_context_menu(self, global_pos, pet)
 
     def _on_menu_closed(self) -> None:
         if self._menu_host_pet is not None:
@@ -392,14 +382,6 @@ class SystemTray:
                 localized(TRAY_CHANGE_SPRITES_LABELS, lang).format(index=index)
             )
 
-        if self._chat_action is not None:
-            host_index = self._menu_host_pet.pet_index if self._menu_host_pet is not None else 0
-            self._chat_action.setText(
-                self._action_text_with_hotkey(
-                    localized_with_pet(TRAY_CHAT_LABELS, lang, pet_index=host_index),
-                    "open_chat",
-                )
-            )
         if self._change_pet_name_action is not None:
             if self._menu_host_pet is not None:
                 host_name = get_pet_name(self._menu_host_pet.pet_index)
@@ -444,6 +426,13 @@ class SystemTray:
             )
             self._pause_pets_action.setToolTip(
                 localized(TRAY_PAUSE_PETS_TOOLTIP_LABELS, lang)
+            )
+        if self._desk_react_pause_action is not None:
+            self._desk_react_pause_action.setText(
+                localized(TRAY_DESK_REACT_LABELS, lang)
+            )
+            self._desk_react_pause_action.setToolTip(
+                localized(TRAY_DESK_REACT_TOOLTIP_LABELS, lang)
             )
         if self._click_through_action is not None:
             self._click_through_action.setText(
@@ -536,13 +525,10 @@ class SystemTray:
             self._pause_pets_action.setChecked(motion_paused)
             self._pause_pets_action.blockSignals(False)
 
-        if self._chat_action is not None:
-            if has_openrouter_api_key():
-                self._chat_action.setToolTip("")
-            else:
-                self._chat_action.setToolTip(
-                    localized(TRAY_NO_API_KEY_MESSAGE_LABELS, language)
-                )
+        if self._desk_react_pause_action is not None:
+            self._desk_react_pause_action.blockSignals(True)
+            self._desk_react_pause_action.setChecked(not get_desk_input_react_enabled())
+            self._desk_react_pause_action.blockSignals(False)
 
         self._refresh_outlook_menu_state()
         if self._weather_enabled_action is not None:
@@ -650,20 +636,29 @@ class SystemTray:
 
         return toggle
 
+    def change_pet_sprites(self, pet: PetWindow) -> None:
+        result = open_sprite_picker_dialog(
+            pet.pet_index + 1,
+            pet.sprites_dir,
+            parent=self._pets[0] if self._pets else None,
+            pet=pet,
+        )
+        if result is None:
+            return
+        folder, scale_percent, opacity_percent = result
+        pet.reload_sprites(
+            folder,
+            sprite_scale_percent=scale_percent,
+            opacity_percent=opacity_percent,
+        )
+        if pet.has_sprites:
+            pet.show()
+        trigger_roster_greeting(self._pets, reason="sprites")
+
     def _make_change_sprites_handler(self, pet: PetWindow, index: int):
         def change_sprites() -> None:
-            result = open_sprite_picker_dialog(
-                index,
-                pet.sprites_dir,
-                parent=self._pets[0] if self._pets else None,
-                pet=pet,
-            )
-            if result is None:
-                return
-            folder, scale_percent = result
-            pet.reload_sprites(folder, sprite_scale_percent=scale_percent)
+            self.change_pet_sprites(pet)
             if pet.has_sprites:
-                pet.show()
                 set_saved_pet_visible(index - 1, True)
                 action = self._visibility_actions.get(index)
                 if action is not None:
@@ -688,6 +683,31 @@ class SystemTray:
         for pet in self._pets:
             pet.set_motion_paused(enabled)
         set_saved_pets_paused(enabled)
+
+    def _set_desk_react_paused(self, paused: bool) -> None:
+        set_desk_input_react_enabled(not paused)
+
+    def set_desk_react_paused_from_menu(self, paused: bool) -> None:
+        self._set_desk_react_paused(paused)
+        if self._desk_react_pause_action is not None:
+            self._desk_react_pause_action.blockSignals(True)
+            self._desk_react_pause_action.setChecked(paused)
+            self._desk_react_pause_action.blockSignals(False)
+
+    def refresh_after_pet_visibility_change(self) -> None:
+        self._refresh_menu_state()
+
+    def show_short_message(self, title: str, message: str, *, timeout_ms: int = 5_000) -> None:
+        self._tray.showMessage(
+            title,
+            message,
+            QSystemTrayIcon.MessageIcon.Information,
+            timeout_ms,
+        )
+
+    def open_behavior_settings_for_pet(self, pet: PetWindow) -> None:
+        self._menu_host_pet = pet
+        self._open_behavior_settings()
 
     def toggle_click_through(self) -> None:
         current = bool(self._pets) and all(pet.click_through for pet in self._pets)
@@ -773,11 +793,7 @@ class SystemTray:
             self._power_watcher.set_pets(self._pets)
         self._replace_menu()
         self._apply_menu_language()
-
-    def _open_chat(self) -> None:
-        pet = self._menu_host_pet or (self._pets[0] if self._pets else None)
-        parent = self._pets[0] if self._pets else None
-        ChatWindow.open_chat(parent, pet=pet)
+        trigger_roster_greeting(self._pets, reason="pet_count")
 
     def _open_pet_name_dialog(self) -> None:
         parent = self._pets[0] if self._pets else None
@@ -788,7 +804,6 @@ class SystemTray:
 
         language = get_chat_language()
         self._apply_menu_language(language)
-        ChatWindow.refresh_pet_name()
         self._tray.showMessage(
             "py-shimeji",
             localized(TRAY_PET_NAME_SAVED_MESSAGE_LABELS, language).format(
@@ -823,36 +838,17 @@ class SystemTray:
     def _open_preferences(self) -> None:
         parent = self._pets[0] if self._pets else None
         pet = self._menu_host_pet or (self._pets[0] if self._pets else None)
-        had_key = has_openrouter_api_key()
         if not open_preferences_dialog(parent, pet=pet):
             return
 
         language = get_chat_language()
-        has_key = has_openrouter_api_key()
         self._refresh_menu_state()
-        ChatWindow.refresh_preferences_state()
-
-        if has_key and not had_key:
-            self._tray.showMessage(
-                "py-shimeji",
-                localized_with_pet(TRAY_API_KEY_SAVED_MESSAGE_LABELS, language),
-                QSystemTrayIcon.MessageIcon.Information,
-                5_000,
-            )
-        elif not has_key and had_key:
-            self._tray.showMessage(
-                "py-shimeji",
-                localized(TRAY_API_KEY_CLEARED_MESSAGE_LABELS, language),
-                QSystemTrayIcon.MessageIcon.Information,
-                5_000,
-            )
-        else:
-            self._tray.showMessage(
-                "py-shimeji",
-                localized(TRAY_PREFERENCES_SAVED_MESSAGE_LABELS, language),
-                QSystemTrayIcon.MessageIcon.Information,
-                5_000,
-            )
+        self._tray.showMessage(
+            "py-shimeji",
+            localized(TRAY_PREFERENCES_SAVED_MESSAGE_LABELS, language),
+            QSystemTrayIcon.MessageIcon.Information,
+            5_000,
+        )
 
     def _set_weather_enabled(self, enabled: bool) -> None:
         set_weather_enabled(enabled)
@@ -960,9 +956,26 @@ class SystemTray:
         self._updates.skip_pending_update()
 
     def quit_for_update(self) -> None:
-        self._quit()
+        self._quit(immediate=True)
 
-    def _quit(self) -> None:
+    def _quit(self, *, immediate: bool = False) -> None:
+        if (
+            not immediate
+            and not self._quit_in_progress
+        ):
+            from settings.behavior import get_quit_farewell_enabled
+            from settings.core import QUIT_FAREWELL_MS
+            from PyQt6.QtCore import QTimer
+
+            if get_quit_farewell_enabled() and any(pet.isVisible() for pet in self._pets):
+                self._quit_in_progress = True
+                for pet in self._pets:
+                    if pet.isVisible():
+                        pet.begin_farewell()
+                QTimer.singleShot(QUIT_FAREWELL_MS, lambda: self._quit(immediate=True))
+                return
+
+        self._quit_in_progress = False
         self._hotkeys.shutdown()
         if self._weather_monitor is not None:
             self._weather_monitor.shutdown()

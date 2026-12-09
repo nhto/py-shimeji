@@ -201,6 +201,25 @@ def _resolve_action_sequence(
     return SpriteAnimation(paths=paths, durations_ms=durations_ms)
 
 
+def resolve_named_action(pack_dir: Path, action_names: tuple[str, ...] | list[str]) -> SpriteAnimation | None:
+    """Resolve the first matching Shimeji action by name."""
+    actions_xml = find_actions_xml(pack_dir)
+    if actions_xml is None:
+        return None
+    action_sequences = parse_action_sequences(actions_xml)
+    if not action_sequences:
+        return None
+    image_root = image_root_for_actions(actions_xml)
+    for name in action_names:
+        sequence = action_sequences.get(name)
+        if not sequence:
+            continue
+        animation = _resolve_action_sequence(sequence, image_root)
+        if animation is not None:
+            return animation
+    return None
+
+
 def resolve_shimeji_animations(pack_dir: Path) -> dict[str, SpriteAnimation] | None:
     """
     Map a Shimeji pack folder to py-shimeji animation groups with full sequences.

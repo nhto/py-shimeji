@@ -9,6 +9,13 @@ SPRITE_SCALE_PERCENT_DEFAULT: int = 100
 SPRITE_SCALE_PERCENT_MIN: int = 50
 SPRITE_SCALE_PERCENT_MAX: int = 200
 
+PET_OPACITY_PERCENT_DEFAULT: int = 100
+PET_OPACITY_PERCENT_MIN: int = 25
+PET_OPACITY_PERCENT_MAX: int = 100
+
+STARTUP_ENTRANCE_MS: int = 1_500
+QUIT_FAREWELL_MS: int = 2_500
+
 
 def effective_pet_size(scale_percent: int) -> tuple[int, int]:
     """Return widget width/height for a sprite scale percentage."""
@@ -71,11 +78,16 @@ AMBIENT_SPEECH_INTERVAL_MAX_MS: int = 120_000
 AMBIENT_SPEECH_EVENT_CHANCE: float = 0.35
 
 DRAG_THRESHOLD_PX: int = 6
-HEAD_PAT_ZONE_RATIO: float = 0.40
+HEAD_ZONE_END_RATIO: float = 0.25
+CHEEK_ZONE_END_RATIO: float = 0.45
+# Back-compat alias (cheek rub uses the zone below the head band).
+HEAD_PAT_ZONE_RATIO: float = CHEEK_ZONE_END_RATIO
 HEAD_PAT_MAX_TRAVEL_PX: int = 64
 POKE_SIT_DURATION_MS: int = 2_500
 POKE_ANIMATION_MS: int = 700
 TYPING_REACT_SIT_MS: int = 1_800
+TYPING_EFFORT_MS: int = 4_000
+ATTENTION_SQUASH_MS: int = 220
 NAP_BUBBLE_MS: int = 120_000
 
 FALLBACK_BODY_COLOR: str = "#FF6B9D"

@@ -157,6 +157,24 @@ SPRITE_PICKER_SCALE_HINT_LABELS: dict[str, str] = {
     "zh-Hant": "部分形象包在預設大小下會顯得過小或過大，可在此調整。",
 }
 
+SPRITE_PICKER_OPACITY_LABELS: dict[str, str] = {
+    "en": "Opacity: {value}%",
+    "zh-Hans": "透明度：{value}%",
+    "zh-Hant": "透明度：{value}%",
+}
+
+SPRITE_PICKER_OPACITY_HINT_LABELS: dict[str, str] = {
+    "en": "Window transparency for this pet (25–100%).",
+    "zh-Hans": "该宠物的窗口透明度（25–100%）。",
+    "zh-Hant": "該寵物的視窗透明度（25–100%）。",
+}
+
+SPRITE_PICKER_OPACITY_RESET_LABELS: dict[str, str] = {
+    "en": "Reset opacity",
+    "zh-Hans": "重置透明度",
+    "zh-Hant": "重設透明度",
+}
+
 SPRITE_PICKER_SCALE_RESET_LABELS: dict[str, str] = {
     "en": "Reset to 100%",
     "zh-Hans": "重置为 100%",
@@ -281,9 +299,9 @@ PET_NAME_DIALOG_TITLE_LABELS: dict[str, str] = {
 }
 
 PET_NAME_DIALOG_INTRO_LABELS: dict[str, str] = {
-    "en": "Choose a name and optional personality for this pet. They appear in chat and the tray menu.",
-    "zh-Hans": "为这只宠物设置名称和可选的性格描述。它们会显示在聊天和托盘菜单中。",
-    "zh-Hant": "為這隻寵物設定名稱和可選的性格描述。它們會顯示在聊天和系統匣選單中。",
+    "en": "Choose a display name for this pet. It appears in menus and speech bubbles.",
+    "zh-Hans": "为这只宠物设置显示名称，会出现在菜单和气泡文字中。",
+    "zh-Hant": "為這隻寵物設定顯示名稱，會出現在選單與氣泡文字中。",
 }
 
 PET_NAME_DIALOG_PERSONALITY_LABELS: dict[str, str] = {
@@ -418,6 +436,189 @@ BEHAVIOR_NAP_HINT_LABELS: dict[str, str] = {
     "zh-Hant": "閒置 8 分鐘後坐下打盹；晚上 11 點到凌晨 5 點只需 2 分鐘。移動滑鼠、打字或點擊即可喚醒。",
 }
 
+BEHAVIOR_DESK_REACT_LABELS: dict[str, str] = {
+    "en": "Pause desk reactions (keep walking)",
+    "zh-Hans": "暂停键盘/鼠标反应（仍可移动）",
+    "zh-Hant": "暫停鍵盤/滑鼠反應（仍可移動）",
+}
+
+BEHAVIOR_DESK_REACT_HINT_LABELS: dict[str, str] = {
+    "en": "Pets keep wandering but ignore global typing and mouse mirroring. Nap timing still uses desk idle.",
+    "zh-Hans": "宠物继续活动，但不再跟随全局打字和鼠标。打盹仍按电脑闲置时间计算。",
+    "zh-Hant": "寵物繼續活動，但不再跟隨全局打字和滑鼠。打盹仍按電腦閒置時間計算。",
+}
+
+BEHAVIOR_ECOLOGY_LABELS: dict[str, str] = {
+    "en": "Idle ecology animations",
+    "zh-Hans": "闲置小剧场",
+    "zh-Hant": "閒置小劇場",
+}
+
+BEHAVIOR_ECOLOGY_HINT_LABELS: dict[str, str] = {
+    "en": "Short breaks (tea, stretch…) while a pet rests; longer skits after 2 quiet minutes.",
+    "zh-Hans": "宠物安静一会儿时随机喝茶、伸懒腰等；电脑闲置满 2 分钟播放较长待机动作。",
+    "zh-Hant": "寵物安靜一會兒時隨機喝茶、伸懶腰等；電腦閒置滿 2 分鐘播放較長待機動作。",
+}
+
+BEHAVIOR_SHORT_IDLE_LABELS: dict[str, str] = {
+    "en": "Short idle skits (25–45 s)",
+    "zh-Hans": "短待机（约 25–45 秒）",
+    "zh-Hant": "短待機（約 25–45 秒）",
+}
+
+BEHAVIOR_LONG_IDLE_LABELS: dict[str, str] = {
+    "en": "Long idle skits (2 min desk idle)",
+    "zh-Hans": "长待机（电脑闲置 2 分钟）",
+    "zh-Hant": "長待機（電腦閒置 2 分鐘）",
+}
+
+BEHAVIOR_TYPING_SWEAT_LABELS: dict[str, str] = {
+    "en": "Sweat drops when typing fast",
+    "zh-Hans": "快速打字时冒汗",
+    "zh-Hant": "快速打字時冒汗",
+}
+
+BEHAVIOR_PRESET_LABELS: dict[str, str] = {
+    "en": "Preset",
+    "zh-Hans": "预设",
+    "zh-Hant": "預設",
+}
+
+BEHAVIOR_PRESET_CUSTOM_LABELS: dict[str, str] = {
+    "en": "Custom",
+    "zh-Hans": "自定义",
+    "zh-Hant": "自訂",
+}
+
+BEHAVIOR_PRESET_CLASSIC_LABELS: dict[str, str] = {
+    "en": "Classic Shimeji",
+    "zh-Hans": "经典 Shimeji",
+    "zh-Hant": "經典 Shimeji",
+}
+
+BEHAVIOR_PRESET_WORK_LABELS: dict[str, str] = {
+    "en": "Work buddy",
+    "zh-Hans": "上班搭子",
+    "zh-Hant": "上班搭子",
+}
+
+BEHAVIOR_PRESET_CALM_LABELS: dict[str, str] = {
+    "en": "Calm",
+    "zh-Hans": "安静",
+    "zh-Hant": "安靜",
+}
+
+BEHAVIOR_STARTUP_ENTRANCE_LABELS: dict[str, str] = {
+    "en": "Walk-in entrance on startup",
+    "zh-Hans": "启动时从边缘走入",
+    "zh-Hant": "啟動時從邊緣走入",
+}
+
+BEHAVIOR_QUIT_FAREWELL_LABELS: dict[str, str] = {
+    "en": "Farewell animation when quitting",
+    "zh-Hans": "退出时告别动画",
+    "zh-Hant": "退出時告別動畫",
+}
+
+BEHAVIOR_GAME_MODE_LABELS: dict[str, str] = {
+    "en": "Game / fullscreen focus mode",
+    "zh-Hans": "游戏 / 全屏专注模式",
+    "zh-Hant": "遊戲 / 全螢幕專注模式",
+}
+
+BEHAVIOR_GAME_MODE_HINT_LABELS: dict[str, str] = {
+    "en": (
+        "When a fullscreen app is in the foreground (Windows), automatically pause "
+        "desk keyboard/mouse reactions. Restores when you leave fullscreen."
+    ),
+    "zh-Hans": "当前台为全屏应用（Windows）时，自动暂停键盘/鼠标反应；退出全屏后恢复。",
+    "zh-Hant": "當前台為全螢幕應用（Windows）時，自動暫停鍵盤/滑鼠反應；離開全螢幕後恢復。",
+}
+
+BEHAVIOR_GAME_MODE_CLICK_THROUGH_LABELS: dict[str, str] = {
+    "en": "Also enable click-through during fullscreen",
+    "zh-Hans": "全屏时同时启用点击穿透",
+    "zh-Hant": "全螢幕時同時啟用點擊穿透",
+}
+
+TRAY_GAME_MODE_ENTERED_TITLE_LABELS: dict[str, str] = {
+    "en": "Focus mode on",
+    "zh-Hans": "专注模式已开启",
+    "zh-Hant": "專注模式已開啟",
+}
+
+TRAY_GAME_MODE_ENTERED_MESSAGE_LABELS: dict[str, str] = {
+    "en": "Fullscreen detected — desk reactions paused.",
+    "zh-Hans": "检测到全屏 — 已暂停键鼠反应。",
+    "zh-Hant": "偵測到全螢幕 — 已暫停鍵鼠反應。",
+}
+
+TRAY_GAME_MODE_EXITED_TITLE_LABELS: dict[str, str] = {
+    "en": "Focus mode off",
+    "zh-Hans": "专注模式已关闭",
+    "zh-Hant": "專注模式已關閉",
+}
+
+TRAY_GAME_MODE_EXITED_MESSAGE_LABELS: dict[str, str] = {
+    "en": "Your previous desk reaction settings were restored.",
+    "zh-Hans": "已恢复此前的键鼠反应设置。",
+    "zh-Hant": "已恢復先前的鍵鼠反應設定。",
+}
+
+PET_MENU_HIDE_LABELS: dict[str, str] = {
+    "en": "Hide pet {index}",
+    "zh-Hans": "隐藏宠物 {index}",
+    "zh-Hant": "隱藏寵物 {index}",
+}
+
+PET_MENU_SHOW_LABELS: dict[str, str] = {
+    "en": "Show pet {index}",
+    "zh-Hans": "显示宠物 {index}",
+    "zh-Hant": "顯示寵物 {index}",
+}
+
+PET_MENU_RESET_POSITION_LABELS: dict[str, str] = {
+    "en": "Reset position",
+    "zh-Hans": "重置位置",
+    "zh-Hant": "重設位置",
+}
+
+PET_MENU_CHANGE_SPRITES_LABELS: dict[str, str] = {
+    "en": "Change sprites…",
+    "zh-Hans": "更换精灵…",
+    "zh-Hant": "更換精靈…",
+}
+
+PET_MENU_BEHAVIOR_LABELS: dict[str, str] = {
+    "en": "Pet behavior…",
+    "zh-Hans": "宠物行为…",
+    "zh-Hant": "寵物行為…",
+}
+
+PET_MENU_OPACITY_LABELS: dict[str, str] = {
+    "en": "Opacity",
+    "zh-Hans": "透明度",
+    "zh-Hant": "透明度",
+}
+
+PET_MENU_OPACITY_VALUE_LABELS: dict[str, str] = {
+    "en": "{value}%",
+    "zh-Hans": "{value}%",
+    "zh-Hant": "{value}%",
+}
+
+PET_MENU_DESK_REACT_LABELS: dict[str, str] = {
+    "en": "Pause desk reactions",
+    "zh-Hans": "暂停键盘/鼠标反应",
+    "zh-Hant": "暫停鍵盤/滑鼠反應",
+}
+
+PET_MENU_CHAT_LABELS: dict[str, str] = {
+    "en": "Chat with {name}",
+    "zh-Hans": "与 {name} 聊天",
+    "zh-Hant": "與 {name} 聊天",
+}
+
 BEHAVIOR_SAVE_LABELS: dict[str, str] = {
     "en": "Save",
     "zh-Hans": "保存",
@@ -467,6 +668,18 @@ TRAY_PAUSE_PETS_TOOLTIP_LABELS: dict[str, str] = {
     ),
     "zh-Hans": "宠物保持静止，适合开会或无障碍使用。关闭穿透点击后可拖动它们。",
     "zh-Hant": "寵物保持靜止，適合開會或無障礙使用。關閉穿透點擊後可拖動牠們。",
+}
+
+TRAY_DESK_REACT_LABELS: dict[str, str] = {
+    "en": "Pause desk reactions",
+    "zh-Hans": "暂停键盘/鼠标反应",
+    "zh-Hant": "暫停鍵盤/滑鼠反應",
+}
+
+TRAY_DESK_REACT_TOOLTIP_LABELS: dict[str, str] = {
+    "en": "Pets keep moving but ignore typing and mouse mirroring.",
+    "zh-Hans": "宠物继续活动，但不再跟随打字和鼠标。",
+    "zh-Hant": "寵物繼續活動，但不再跟隨打字和滑鼠。",
 }
 
 TRAY_START_WITH_WINDOWS_LABELS: dict[str, str] = {
@@ -923,9 +1136,9 @@ PREFERENCES_LANGUAGE_HEADING_LABELS: dict[str, str] = {
 }
 
 PREFERENCES_LANGUAGE_HINT_LABELS: dict[str, str] = {
-    "en": "Choose the language {name} uses when replying in chat.",
-    "zh-Hans": "选择 {name} 在聊天中回复时使用的语言。",
-    "zh-Hant": "選擇 {name} 在聊天中回覆時使用的語言。",
+    "en": "Choose the language used for menus, dialogs, and speech bubbles.",
+    "zh-Hans": "选择菜单、对话框和气泡文字使用的语言。",
+    "zh-Hant": "選擇選單、對話框與氣泡文字使用的語言。",
 }
 
 PREFERENCES_CLEAR_KEY_LABELS: dict[str, str] = {

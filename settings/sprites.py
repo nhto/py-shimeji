@@ -6,6 +6,9 @@ from pathlib import Path
 
 from i18n.locale import sprite_state_label
 from settings.core import (
+    PET_OPACITY_PERCENT_DEFAULT,
+    PET_OPACITY_PERCENT_MAX,
+    PET_OPACITY_PERCENT_MIN,
     SPRITE_SCALE_PERCENT_DEFAULT,
     SPRITE_SCALE_PERCENT_MAX,
     SPRITE_SCALE_PERCENT_MIN,
@@ -14,8 +17,10 @@ from settings.core import (
 from settings.paths import SPRITE_FILES, SPRITE_OPTIONAL_STATES, SPRITES_ROOT
 from settings.persistence import (
     clamp_int,
+    get_saved_pet_opacity_percent,
     get_saved_pet_sprite_scale_percent,
     get_saved_pet_sprites_dir,
+    set_saved_pet_opacity_percent,
     set_saved_pet_sprite_scale_percent,
     set_saved_pet_sprites_dir,
 )
@@ -24,14 +29,29 @@ __all__ = [
     "discover_sprite_packs",
     "effective_pet_size",
     "get_pet_sprites_dir",
+    "get_pet_opacity_percent",
     "get_sprite_scale_percent",
     "iter_sprite_file_entries",
     "pet_has_sprites",
+    "set_saved_pet_opacity_percent",
     "set_saved_pet_sprite_scale_percent",
     "set_saved_pet_sprites_dir",
     "sprite_pack_display_name",
     "sprite_state_label",
 ]
+
+
+def get_pet_opacity_percent(pet_index: int) -> int:
+    """Return persisted window opacity (25–100%, default 100%)."""
+    raw = get_saved_pet_opacity_percent(pet_index)
+    if raw is None:
+        return PET_OPACITY_PERCENT_DEFAULT
+    return clamp_int(
+        raw,
+        PET_OPACITY_PERCENT_MIN,
+        PET_OPACITY_PERCENT_MAX,
+        PET_OPACITY_PERCENT_DEFAULT,
+    )
 
 
 def get_sprite_scale_percent(pet_index: int) -> int:

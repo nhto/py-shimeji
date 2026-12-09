@@ -36,10 +36,16 @@ from config import (
     SPRITE_PICKER_INVALID_FOLDER_LABELS,
     SPRITE_PICKER_OPTIONAL_LABELS,
     SPRITE_PICKER_SCALE_HINT_LABELS,
+    SPRITE_PICKER_OPACITY_HINT_LABELS,
+    SPRITE_PICKER_OPACITY_LABELS,
+    SPRITE_PICKER_OPACITY_RESET_LABELS,
     SPRITE_PICKER_SCALE_LABELS,
     SPRITE_PICKER_SCALE_RESET_LABELS,
     SPRITE_PICKER_SHIMEJI_HINT_LABELS,
     SPRITE_PICKER_TITLE_LABELS,
+    PET_OPACITY_PERCENT_DEFAULT,
+    PET_OPACITY_PERCENT_MAX,
+    PET_OPACITY_PERCENT_MIN,
     SPRITE_SCALE_PERCENT_DEFAULT,
     SPRITE_SCALE_PERCENT_MAX,
     SPRITE_SCALE_PERCENT_MIN,
@@ -47,6 +53,7 @@ from config import (
     TRAY_SELECT_SPRITES_TITLE_LABELS,
     discover_sprite_packs,
     get_chat_language,
+    get_pet_opacity_percent,
     get_sprite_scale_percent,
     localized,
     pet_has_sprites,
@@ -276,10 +283,12 @@ class SpritePickerDialog(QDialog):
         self._cards: list[_SpriteCard] = []
         self._result_dir: Path | None = None
         self._sprite_scale_percent = get_sprite_scale_percent(pet_index - 1)
+        self._sprite_opacity_percent = get_pet_opacity_percent(pet_index - 1)
 
         self._setup_window()
         self._build_ui()
         self._load_scale_slider()
+        self._load_opacity_slider()
         self._reload_packs()
         self._apply_language()
 
@@ -290,6 +299,10 @@ class SpritePickerDialog(QDialog):
     @property
     def sprite_scale_percent(self) -> int:
         return self._sprite_scale_percent
+
+    @property
+    def sprite_opacity_percent(self) -> int:
+        return self._sprite_opacity_percent
 
     def _setup_window(self) -> None:
         self.setModal(True)
@@ -365,6 +378,22 @@ class SpritePickerDialog(QDialog):
         self._scale_hint.setStyleSheet(DIALOG_HINT_STYLE)
         layout.addWidget(self._scale_hint)
 
+        self._opacity_label = QLabel()
+        opacity_header = QHBoxLayout()
+        opacity_header.addWidget(self._opacity_label)
+        opacity_header.addStretch()
+        self._opacity_reset_button = QPushButton()
+        self._opacity_reset_button.clicked.connect(self._reset_sprite_opacity)
+        opacity_header.addWidget(self._opacity_reset_button)
+        layout.addLayout(opacity_header)
+        self._opacity_slider = QSlider(Qt.Orientation.Horizontal)
+        self._opacity_slider.setRange(PET_OPACITY_PERCENT_MIN, PET_OPACITY_PERCENT_MAX)
+        self._opacity_slider.valueChanged.connect(self._update_opacity_label)
+        layout.addWidget(self._opacity_slider)
+        self._opacity_hint = QLabel()
+        self._opacity_hint.setStyleSheet(DIALOG_HINT_STYLE)
+        layout.addWidget(self._opacity_hint)
+
         self._pack_hint = QLabel()
         self._pack_hint.setObjectName("spriteShimejiHint")
         self._pack_hint.setWordWrap(True)
@@ -431,7 +460,12 @@ class SpritePickerDialog(QDialog):
         self._scale_reset_button.setText(
             localized(SPRITE_PICKER_SCALE_RESET_LABELS, self._language)
         )
+        self._opacity_hint.setText(localized(SPRITE_PICKER_OPACITY_HINT_LABELS, self._language))
+        self._opacity_reset_button.setText(
+            localized(SPRITE_PICKER_OPACITY_RESET_LABELS, self._language)
+        )
         self._update_scale_label(self._scale_slider.value())
+        self._update_opacity_label(self._opacity_slider.value())
         self._file_panel.set_language(self._language)
         self._file_panel.set_folder(self._selected_dir)
         self._browse_button.setText(localized(SPRITE_PICKER_BROWSE_LABELS, self._language))
@@ -443,6 +477,9 @@ class SpritePickerDialog(QDialog):
     def _load_scale_slider(self) -> None:
         self._scale_slider.setValue(self._sprite_scale_percent)
 
+    def _load_opacity_slider(self) -> None:
+        self._opacity_slider.setValue(self._sprite_opacity_percent)
+
     def _update_scale_label(self, value: int) -> None:
         self._sprite_scale_percent = value
         self._scale_label.setText(
@@ -451,6 +488,15 @@ class SpritePickerDialog(QDialog):
 
     def _reset_sprite_scale(self) -> None:
         self._scale_slider.setValue(SPRITE_SCALE_PERCENT_DEFAULT)
+
+    def _update_opacity_label(self, value: int) -> None:
+        self._sprite_opacity_percent = value
+        self._opacity_label.setText(
+            localized(SPRITE_PICKER_OPACITY_LABELS, self._language).format(value=value)
+        )
+
+    def _reset_sprite_opacity(self) -> None:
+        self._opacity_slider.setValue(PET_OPACITY_PERCENT_DEFAULT)
 
     def _reload_packs(self) -> None:
         while self._grid.count():
@@ -585,7 +631,7 @@ def open_sprite_picker_dialog(
     current_dir: Path,
     parent: QWidget | None = None,
     pet: PetWindow | None = None,
-) -> tuple[Path, int] | None:
+) -> tuple[Path, int, int] | None:
     """
     Show the sprite picker and return the chosen folder and scale, or None if cancelled.
     """
@@ -598,7 +644,7 @@ def open_sprite_picker_dialog(
         selected = dialog.selected_dir
         if selected is None:
             return None
-        return selected, dialog.sprite_scale_percent
+        return selected, dialog.sprite_scale_percent, dialog.sprite_opacity_percent
     finally:
         if pet is not None:
             pet.end_chat_hold()

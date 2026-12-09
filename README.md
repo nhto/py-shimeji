@@ -395,6 +395,25 @@ Many [Shimeji-EE](https://github.com/Gohan/shimeji-ee) sprite packs use `conf/ac
 
 Full animation sequences from `actions.xml` are played back — including every pose in the matched action and per-pose `Duration` timing — not just the first one or two frames. Climbing uses dedicated climb actions instead of reusing walk frames.
 
+#### Idle ecology manifest (optional)
+
+Pack authors can declare **short** and **long** idle “ecology” performances in `ecology.json` at the pack root, or inside Codex `pet.json` under `idle_ecology`:
+
+```json
+{
+  "short": [
+    { "id": "tea", "actions": ["EatHoney", "Drink"], "weight": 2, "duration_ms": 5350 }
+  ],
+  "long": [
+    { "id": "phone", "actions": ["SitAndLookAtMouse"], "weight": 1 }
+  ]
+}
+```
+
+- `actions` are Shimeji `actions.xml` **Name** values (first resolvable action wins).
+- Packs **without** a manifest use built-in defaults (`EatHoney`, `SitAndReach`, etc.).
+- Unknown action names are skipped safely (the pet falls back to a sit pose).
+
 To permanently convert a pack to native PNG names (for sharing or editing), use the **Convert to py-shimeji PNGs…** button in the sprite picker, or run:
 
 ```bash

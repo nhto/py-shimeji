@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import sys
 
+import config  # noqa: F401 — stable import order for settings/i18n in tests
+
 import pytest
 from PyQt6.QtWidgets import QApplication
 

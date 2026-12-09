@@ -8,14 +8,12 @@ HOTKEY_ACTIONS: tuple[str, ...] = (
     "toggle_pause",
     "toggle_click_through",
     "toggle_pets_visible",
-    "open_chat",
 )
 
 _DEFAULT_HOTKEY_BINDINGS: dict[str, str] = {
     "toggle_pause": "Ctrl+Alt+P",
     "toggle_click_through": "Ctrl+Alt+C",
     "toggle_pets_visible": "Ctrl+Alt+H",
-    "open_chat": "Ctrl+Alt+B",
 }
 
 

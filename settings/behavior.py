@@ -39,7 +39,6 @@ AMBIENT_SPEECH_PHRASES: dict[str, list[str]] = {
         "Need a break?",
         "I'm keeping you company~",
         "So quiet today.",
-        "Want to chat?",
         "This spot is comfy.",
         "I could use a snack…",
         "You're doing great!",
@@ -71,7 +70,6 @@ AMBIENT_SPEECH_PHRASES: dict[str, list[str]] = {
         "要不要休息一下？",
         "我陪你呢~",
         "今天好安静。",
-        "想聊聊天吗？",
         "这里待着挺舒服。",
         "有点想吃点东西…",
         "你很棒哦！",
@@ -103,7 +101,6 @@ AMBIENT_SPEECH_PHRASES: dict[str, list[str]] = {
         "要不要休息一下？",
         "我陪你呢~",
         "今天好安靜。",
-        "想聊聊天嗎？",
         "這裡待著挺舒服。",
         "有點想吃點東西…",
         "你很棒哦！",
@@ -299,6 +296,47 @@ AMBIENT_TYPING_PHRASES: dict[str, list[str]] = {
     ],
 }
 
+AMBIENT_CHEEK_PHRASES: dict[str, list[str]] = {
+    "en": [
+        "*blush*",
+        "Cheek rub~",
+        "Eep!",
+        "So ticklish~",
+    ],
+    "zh-Hans": [
+        "*脸红*",
+        "揉脸脸~",
+        "呀！",
+        "好痒痒~",
+    ],
+    "zh-Hant": [
+        "*臉紅*",
+        "揉臉臉~",
+        "呀！",
+        "好癢癢~",
+    ],
+}
+
+AMBIENT_GREETING_PHRASES: dict[str, list[str]] = {
+    "en": ["Hi hi!", "We're a team~", "Nice to see you!", "Hello there~"],
+    "zh-Hans": ["嗨嗨！", "我们一起加油~", "见到你啦！", "你好呀~"],
+    "zh-Hant": ["嗨嗨！", "我們一起加油~", "見到你啦！", "你好呀~"],
+}
+
+AMBIENT_NUDGE_REST_PHRASES: dict[str, list[str]] = {
+    "en": ["Stretch a bit?", "Eyes off the screen~", "Breathe~"],
+    "zh-Hans": ["伸个懒腰？", "眼睛休息一下~", "深呼吸~"],
+    "zh-Hant": ["伸個懶腰？", "眼睛休息一下~", "深呼吸~"],
+}
+
+AMBIENT_NUDGE_BREAK_PHRASES: dict[str, list[str]] = {
+    "en": ["Break time?", "You've been still a while~", "Want some water?"],
+    "zh-Hans": ["休息一下？", "坐了好久啦~", "喝点水吗？"],
+    "zh-Hant": ["休息一下？", "坐了好久啦~", "喝點水嗎？"],
+}
+
+NUDGE_COOLDOWN_MS: int = 5 * 60_000
+
 AMBIENT_PAT_PHRASES: dict[str, list[str]] = {
     "en": [
         "Hehe~",
@@ -326,10 +364,65 @@ AMBIENT_PAT_PHRASES: dict[str, list[str]] = {
     ],
 }
 
+AMBIENT_ECOLOGY_PHRASES: dict[str, dict[str, list[str]]] = {
+    "drink": {
+        "en": ["*sip*", "Cheers~", "Ahh, nice."],
+        "zh-Hans": ["*喝一口*", "干杯~", "嗯，不错。"],
+        "zh-Hant": ["*喝一口*", "乾杯~", "嗯，不錯。"],
+    },
+    "stretch": {
+        "en": ["*stretch*", "So stiff…", "Yaaawn~"],
+        "zh-Hans": ["*伸懒腰*", "好僵…", "哈啊~"],
+        "zh-Hant": ["*伸懶腰*", "好僵…", "哈啊~"],
+    },
+    "stretch_long": {
+        "en": ["…just resting.", "*lean back*", "Taking it easy."],
+        "zh-Hans": ["…休息一下。", "*往后靠*", "摸会儿鱼~"],
+        "zh-Hant": ["…休息一下。", "*往後靠*", "摸會兒魚~"],
+    },
+    "phone": {
+        "en": ["*scroll scroll*", "One sec…", "Looking at my phone."],
+        "zh-Hans": ["*刷刷*", "等一下…", "看手机呢。"],
+        "zh-Hant": ["*刷刷*", "等一下…", "看手機呢。"],
+    },
+    "tea": {
+        "en": ["*sip*", "Tea break~", "Ahh, nice."],
+        "zh-Hans": ["*喝一口*", "喝茶时间~", "嗯，不错。"],
+        "zh-Hant": ["*喝一口*", "喝茶時間~", "嗯，不錯。"],
+    },
+}
+
+AMBIENT_FAREWELL_PHRASES: dict[str, list[str]] = {
+    "en": ["Bye bye~", "See you!", "Off I go~", "Take care!"],
+    "zh-Hans": ["拜拜~", "再见！", "我走啦~", "保重！"],
+    "zh-Hant": ["拜拜~", "再見！", "我走啦~", "保重！"],
+}
+
 NAP_PHRASE = "Zzz…"
+
+BEHAVIOR_PRESET_CLASSIC = "classic"
+BEHAVIOR_PRESET_WORK_BUDDY = "work_buddy"
+BEHAVIOR_PRESET_CALM = "calm"
+BEHAVIOR_PRESET_IDS: tuple[str, ...] = (
+    BEHAVIOR_PRESET_CLASSIC,
+    BEHAVIOR_PRESET_WORK_BUDDY,
+    BEHAVIOR_PRESET_CALM,
+)
+PRESET_CURSOR_CHASE_WORK: float = 0.25
+PRESET_CURSOR_CHASE_CALM: float = 0.0
+
+STARTUP_ENTRANCE_ENABLED_DEFAULT = False
+QUIT_FAREWELL_ENABLED_DEFAULT = False
 
 TYPING_REACT_ENABLED_DEFAULT = True
 NAP_ENABLED_DEFAULT = True
+DESK_INPUT_REACT_ENABLED_DEFAULT = True
+IDLE_ECOLOGY_ENABLED_DEFAULT = True
+SHORT_IDLE_ENABLED_DEFAULT = True
+LONG_IDLE_ENABLED_DEFAULT = True
+TYPING_SWEAT_ENABLED_DEFAULT = True
+GAME_MODE_ENABLED_DEFAULT = False
+GAME_MODE_AUTO_CLICK_THROUGH_DEFAULT = False
 
 
 def _behavior_settings() -> dict:
@@ -390,6 +483,118 @@ def get_nap_enabled() -> bool:
     return _behavior_bool("nap_enabled", NAP_ENABLED_DEFAULT)
 
 
+def get_desk_input_react_enabled() -> bool:
+    """Return whether pets mirror desk keyboard/mouse activity."""
+    return _behavior_bool("desk_input_react_enabled", DESK_INPUT_REACT_ENABLED_DEFAULT)
+
+
+def get_idle_ecology_enabled() -> bool:
+    return _behavior_bool("idle_ecology_enabled", IDLE_ECOLOGY_ENABLED_DEFAULT)
+
+
+def get_short_idle_enabled() -> bool:
+    if not get_idle_ecology_enabled():
+        return False
+    return _behavior_bool("short_idle_enabled", SHORT_IDLE_ENABLED_DEFAULT)
+
+
+def get_long_idle_enabled() -> bool:
+    if not get_idle_ecology_enabled():
+        return False
+    return _behavior_bool("long_idle_enabled", LONG_IDLE_ENABLED_DEFAULT)
+
+
+def get_typing_sweat_enabled() -> bool:
+    return _behavior_bool("typing_sweat_enabled", TYPING_SWEAT_ENABLED_DEFAULT)
+
+
+def get_game_mode_enabled() -> bool:
+    return _behavior_bool("game_mode_enabled", GAME_MODE_ENABLED_DEFAULT)
+
+
+def get_game_mode_auto_click_through() -> bool:
+    return _behavior_bool(
+        "game_mode_auto_click_through",
+        GAME_MODE_AUTO_CLICK_THROUGH_DEFAULT,
+    )
+
+
+def desk_reactions_enabled() -> bool:
+    """Typing/mouse reactions require both master toggles."""
+    return get_typing_react_enabled() and get_desk_input_react_enabled()
+
+
+def get_startup_entrance_enabled() -> bool:
+    return _behavior_bool("startup_entrance_enabled", STARTUP_ENTRANCE_ENABLED_DEFAULT)
+
+
+def get_quit_farewell_enabled() -> bool:
+    return _behavior_bool("quit_farewell_enabled", QUIT_FAREWELL_ENABLED_DEFAULT)
+
+
+def get_saved_behavior_preset() -> str | None:
+    raw = _behavior_settings().get("behavior_preset")
+    if isinstance(raw, str) and raw in BEHAVIOR_PRESET_IDS:
+        return raw
+    return None
+
+
+def behavior_preset_fields(name: str) -> dict[str, bool | float]:
+    """Return ecology/typing/chase/ambient fields for a named preset."""
+    if name == BEHAVIOR_PRESET_CLASSIC:
+        return {
+            "idle_ecology_enabled": False,
+            "short_idle_enabled": False,
+            "long_idle_enabled": False,
+            "typing_react_enabled": False,
+            "typing_sweat_enabled": False,
+            "cursor_chase_chance": BEHAVIOR_CURSOR_CHASE_DEFAULT,
+            "ambient_speech_enabled": AMBIENT_SPEECH_ENABLED_DEFAULT,
+        }
+    if name == BEHAVIOR_PRESET_WORK_BUDDY:
+        return {
+            "idle_ecology_enabled": True,
+            "short_idle_enabled": True,
+            "long_idle_enabled": True,
+            "typing_react_enabled": True,
+            "typing_sweat_enabled": True,
+            "cursor_chase_chance": PRESET_CURSOR_CHASE_WORK,
+            "ambient_speech_enabled": True,
+        }
+    if name == BEHAVIOR_PRESET_CALM:
+        return {
+            "idle_ecology_enabled": True,
+            "short_idle_enabled": True,
+            "long_idle_enabled": False,
+            "typing_react_enabled": True,
+            "typing_sweat_enabled": False,
+            "cursor_chase_chance": PRESET_CURSOR_CHASE_CALM,
+            "ambient_speech_enabled": False,
+        }
+    raise ValueError(f"unknown behavior preset: {name}")
+
+
+def apply_behavior_preset(name: str) -> None:
+    """Persist a behavior preset while keeping speed, pet count, and nap toggles."""
+    if name not in BEHAVIOR_PRESET_IDS:
+        raise ValueError(f"unknown behavior preset: {name}")
+    fields = behavior_preset_fields(name)
+    set_behavior_settings(
+        speed_percent=get_speed_percent(),
+        cursor_chase_chance=float(fields["cursor_chase_chance"]),
+        pet_count=get_saved_pet_count(),
+        ambient_speech_enabled=bool(fields["ambient_speech_enabled"]),
+        typing_react_enabled=bool(fields["typing_react_enabled"]),
+        nap_enabled=get_nap_enabled(),
+        desk_input_react_enabled=get_desk_input_react_enabled(),
+        idle_ecology_enabled=bool(fields["idle_ecology_enabled"]),
+        short_idle_enabled=bool(fields["short_idle_enabled"]),
+        long_idle_enabled=bool(fields["long_idle_enabled"]),
+        typing_sweat_enabled=bool(fields["typing_sweat_enabled"]),
+        behavior_preset=name,
+    )
+
+
 def get_effective_walk_speed_px() -> int:
     return max(1, round(WALK_SPEED_PX * get_speed_percent() / 100))
 
@@ -407,6 +612,17 @@ def get_move_tick_ms() -> int:
     return max(1, round(FALL_TICK_MS * 100 / get_speed_percent()))
 
 
+def set_desk_input_react_enabled(enabled: bool) -> None:
+    """Persist desk-input reaction toggle (tray shortcut)."""
+    data = load_app_settings()
+    behavior = data.get("behavior", {})
+    if not isinstance(behavior, dict):
+        behavior = {}
+    behavior["desk_input_react_enabled"] = bool(enabled)
+    data["behavior"] = behavior
+    save_app_settings(data)
+
+
 def set_behavior_settings(
     *,
     speed_percent: int,
@@ -415,6 +631,17 @@ def set_behavior_settings(
     ambient_speech_enabled: bool,
     typing_react_enabled: bool = True,
     nap_enabled: bool = True,
+    desk_input_react_enabled: bool | None = None,
+    idle_ecology_enabled: bool | None = None,
+    short_idle_enabled: bool | None = None,
+    long_idle_enabled: bool | None = None,
+    typing_sweat_enabled: bool | None = None,
+    startup_entrance_enabled: bool | None = None,
+    quit_farewell_enabled: bool | None = None,
+    game_mode_enabled: bool | None = None,
+    game_mode_auto_click_through: bool | None = None,
+    behavior_preset: str | None = None,
+    clear_behavior_preset: bool = False,
 ) -> None:
     """Persist pet behavior settings."""
     data = load_app_settings()
@@ -441,6 +668,28 @@ def set_behavior_settings(
             "nap_enabled": bool(nap_enabled),
         }
     )
+    if desk_input_react_enabled is not None:
+        behavior["desk_input_react_enabled"] = bool(desk_input_react_enabled)
+    if idle_ecology_enabled is not None:
+        behavior["idle_ecology_enabled"] = bool(idle_ecology_enabled)
+    if short_idle_enabled is not None:
+        behavior["short_idle_enabled"] = bool(short_idle_enabled)
+    if long_idle_enabled is not None:
+        behavior["long_idle_enabled"] = bool(long_idle_enabled)
+    if typing_sweat_enabled is not None:
+        behavior["typing_sweat_enabled"] = bool(typing_sweat_enabled)
+    if startup_entrance_enabled is not None:
+        behavior["startup_entrance_enabled"] = bool(startup_entrance_enabled)
+    if quit_farewell_enabled is not None:
+        behavior["quit_farewell_enabled"] = bool(quit_farewell_enabled)
+    if game_mode_enabled is not None:
+        behavior["game_mode_enabled"] = bool(game_mode_enabled)
+    if game_mode_auto_click_through is not None:
+        behavior["game_mode_auto_click_through"] = bool(game_mode_auto_click_through)
+    if behavior_preset is not None:
+        behavior["behavior_preset"] = behavior_preset
+    elif clear_behavior_preset and "behavior_preset" in behavior:
+        del behavior["behavior_preset"]
     data["behavior"] = behavior
     save_app_settings(data)
 
@@ -458,8 +707,28 @@ def get_ambient_phrase(event: str | None = None) -> str | None:
         phrases = AMBIENT_TYPING_PHRASES.get(language, AMBIENT_TYPING_PHRASES["en"])
     elif event == "pat":
         phrases = AMBIENT_PAT_PHRASES.get(language, AMBIENT_PAT_PHRASES["en"])
+    elif event == "cheek":
+        phrases = AMBIENT_CHEEK_PHRASES.get(language, AMBIENT_CHEEK_PHRASES["en"])
+    elif event == "greeting":
+        phrases = AMBIENT_GREETING_PHRASES.get(language, AMBIENT_GREETING_PHRASES["en"])
+    elif event == "nudge_rest":
+        phrases = AMBIENT_NUDGE_REST_PHRASES.get(language, AMBIENT_NUDGE_REST_PHRASES["en"])
+    elif event == "nudge_break":
+        phrases = AMBIENT_NUDGE_BREAK_PHRASES.get(language, AMBIENT_NUDGE_BREAK_PHRASES["en"])
     elif event == "nap":
         return NAP_PHRASE
+    elif event == "farewell":
+        phrases = AMBIENT_FAREWELL_PHRASES.get(language, AMBIENT_FAREWELL_PHRASES["en"])
+        if not phrases:
+            return None
+        return random.choice(phrases)
+    elif event and event.startswith("ecology_"):
+        kind = event.removeprefix("ecology_")
+        by_kind = AMBIENT_ECOLOGY_PHRASES.get(kind, {})
+        phrases = by_kind.get(language, by_kind.get("en", []))
+        if not phrases:
+            return None
+        return random.choice(phrases)
     else:
         phrases = AMBIENT_SPEECH_PHRASES.get(language, AMBIENT_SPEECH_PHRASES["en"])
     if not phrases:

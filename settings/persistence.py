@@ -72,6 +72,43 @@ def get_saved_pet_sprite_scale_percent(pet_index: int) -> int | None:
         return None
 
 
+def get_saved_pet_opacity_percent(pet_index: int) -> int | None:
+    """Return a persisted window opacity percentage, or None for the default."""
+    raw = pet_settings_entry(pet_index).get("opacity_percent")
+    if raw is None:
+        return None
+    try:
+        return int(raw)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+
+
+def set_saved_pet_opacity_percent(pet_index: int, opacity_percent: int) -> None:
+    """Persist window opacity for a pet (25–100)."""
+    from settings.core import (
+        PET_OPACITY_PERCENT_DEFAULT,
+        PET_OPACITY_PERCENT_MAX,
+        PET_OPACITY_PERCENT_MIN,
+    )
+
+    data = load_app_settings()
+    pets = data.setdefault("pets", {})
+    if not isinstance(pets, dict):
+        pets = {}
+        data["pets"] = pets
+    entry = pets.setdefault(str(pet_index), {})
+    if not isinstance(entry, dict):
+        entry = {}
+        pets[str(pet_index)] = entry
+    entry["opacity_percent"] = clamp_int(
+        opacity_percent,
+        PET_OPACITY_PERCENT_MIN,
+        PET_OPACITY_PERCENT_MAX,
+        PET_OPACITY_PERCENT_DEFAULT,
+    )
+    save_app_settings(data)
+
+
 def set_saved_pet_sprite_scale_percent(pet_index: int, scale_percent: int) -> None:
     """Persist the sprite scale percentage for a pet."""
     data = load_app_settings()

@@ -6,6 +6,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QHBoxLayout,
@@ -35,18 +36,51 @@ from config import (
     BEHAVIOR_SPEED_PERCENT_MIN,
     BEHAVIOR_TYPING_HINT_LABELS,
     BEHAVIOR_TYPING_LABELS,
+    BEHAVIOR_DESK_REACT_LABELS,
+    BEHAVIOR_DESK_REACT_HINT_LABELS,
+    BEHAVIOR_ECOLOGY_LABELS,
+    BEHAVIOR_ECOLOGY_HINT_LABELS,
+    BEHAVIOR_SHORT_IDLE_LABELS,
+    BEHAVIOR_LONG_IDLE_LABELS,
+    BEHAVIOR_TYPING_SWEAT_LABELS,
+    BEHAVIOR_PRESET_LABELS,
+    BEHAVIOR_PRESET_CUSTOM_LABELS,
+    BEHAVIOR_PRESET_CLASSIC_LABELS,
+    BEHAVIOR_PRESET_WORK_LABELS,
+    BEHAVIOR_PRESET_CALM_LABELS,
+    BEHAVIOR_STARTUP_ENTRANCE_LABELS,
+    BEHAVIOR_QUIT_FAREWELL_LABELS,
+    BEHAVIOR_GAME_MODE_LABELS,
+    BEHAVIOR_GAME_MODE_HINT_LABELS,
+    BEHAVIOR_GAME_MODE_CLICK_THROUGH_LABELS,
     CHAT_WINDOW_GAP_PX,
     MAX_PET_COUNT,
     MIN_PET_COUNT,
     get_ambient_speech_enabled,
     get_chat_language,
     get_cursor_chase_chance,
+    get_desk_input_react_enabled,
+    get_idle_ecology_enabled,
+    get_long_idle_enabled,
     get_nap_enabled,
     get_saved_pet_count,
+    get_quit_farewell_enabled,
+    get_saved_behavior_preset,
+    get_short_idle_enabled,
     get_speed_percent,
+    get_startup_entrance_enabled,
     get_typing_react_enabled,
+    get_typing_sweat_enabled,
+    get_game_mode_enabled,
+    get_game_mode_auto_click_through,
     localized,
     set_behavior_settings,
+)
+from settings.behavior import (
+    BEHAVIOR_PRESET_CALM,
+    BEHAVIOR_PRESET_CLASSIC,
+    BEHAVIOR_PRESET_WORK_BUDDY,
+    behavior_preset_fields,
 )
 from dialog_theme import DIALOG_HINT_STYLE, apply_light_dialog_theme
 from pet_window import PetWindow
@@ -115,6 +149,14 @@ class BehaviorSettingsDialog(QDialog):
         self._intro.setWordWrap(True)
         layout.addWidget(self._intro)
 
+        preset_row = QHBoxLayout()
+        self._preset_label = QLabel()
+        preset_row.addWidget(self._preset_label)
+        self._preset_combo = QComboBox()
+        self._preset_combo.currentIndexChanged.connect(self._on_preset_selected)
+        preset_row.addWidget(self._preset_combo, 1)
+        layout.addLayout(preset_row)
+
         self._speed_label = QLabel()
         layout.addWidget(self._speed_label)
         self._speed_slider = QSlider(Qt.Orientation.Horizontal)
@@ -170,6 +212,42 @@ class BehaviorSettingsDialog(QDialog):
         self._nap_hint.setStyleSheet(DIALOG_HINT_STYLE)
         layout.addWidget(self._nap_hint)
 
+        self._desk_pause_checkbox = QCheckBox()
+        layout.addWidget(self._desk_pause_checkbox)
+        self._desk_pause_hint = QLabel()
+        self._desk_pause_hint.setWordWrap(True)
+        self._desk_pause_hint.setStyleSheet(DIALOG_HINT_STYLE)
+        layout.addWidget(self._desk_pause_hint)
+
+        self._ecology_checkbox = QCheckBox()
+        layout.addWidget(self._ecology_checkbox)
+        self._ecology_hint = QLabel()
+        self._ecology_hint.setWordWrap(True)
+        self._ecology_hint.setStyleSheet(DIALOG_HINT_STYLE)
+        layout.addWidget(self._ecology_hint)
+
+        self._short_idle_checkbox = QCheckBox()
+        layout.addWidget(self._short_idle_checkbox)
+        self._long_idle_checkbox = QCheckBox()
+        layout.addWidget(self._long_idle_checkbox)
+
+        self._sweat_checkbox = QCheckBox()
+        layout.addWidget(self._sweat_checkbox)
+
+        self._entrance_checkbox = QCheckBox()
+        layout.addWidget(self._entrance_checkbox)
+        self._farewell_checkbox = QCheckBox()
+        layout.addWidget(self._farewell_checkbox)
+
+        self._game_mode_checkbox = QCheckBox()
+        layout.addWidget(self._game_mode_checkbox)
+        self._game_mode_hint = QLabel()
+        self._game_mode_hint.setWordWrap(True)
+        self._game_mode_hint.setStyleSheet(DIALOG_HINT_STYLE)
+        layout.addWidget(self._game_mode_hint)
+        self._game_mode_click_through_checkbox = QCheckBox()
+        layout.addWidget(self._game_mode_click_through_checkbox)
+
         self._button_box = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save
             | QDialogButtonBox.StandardButton.Cancel
@@ -181,12 +259,29 @@ class BehaviorSettingsDialog(QDialog):
         layout.addWidget(self._button_box)
 
     def _load_values(self) -> None:
+        self._rebuild_preset_combo()
         self._speed_slider.setValue(get_speed_percent())
         self._chase_slider.setValue(round(get_cursor_chase_chance() * 100))
         self._pet_count_spin.setValue(get_saved_pet_count())
         self._ambient_checkbox.setChecked(get_ambient_speech_enabled())
         self._typing_checkbox.setChecked(get_typing_react_enabled())
         self._nap_checkbox.setChecked(get_nap_enabled())
+        self._desk_pause_checkbox.setChecked(not get_desk_input_react_enabled())
+        self._ecology_checkbox.setChecked(get_idle_ecology_enabled())
+        self._short_idle_checkbox.setChecked(get_short_idle_enabled())
+        self._long_idle_checkbox.setChecked(get_long_idle_enabled())
+        self._sweat_checkbox.setChecked(get_typing_sweat_enabled())
+        self._entrance_checkbox.setChecked(get_startup_entrance_enabled())
+        self._farewell_checkbox.setChecked(get_quit_farewell_enabled())
+        self._game_mode_checkbox.setChecked(get_game_mode_enabled())
+        self._game_mode_click_through_checkbox.setChecked(
+            get_game_mode_auto_click_through()
+        )
+        self._sync_ecology_children_enabled()
+        self._ecology_checkbox.toggled.connect(self._sync_ecology_children_enabled)
+        self._game_mode_checkbox.toggled.connect(self._sync_game_mode_children_enabled)
+        self._sync_game_mode_children_enabled()
+        self._wire_custom_preset_tracking()
 
     def _update_speed_label(self, value: int) -> None:
         self._speed_label.setText(
@@ -217,6 +312,22 @@ class BehaviorSettingsDialog(QDialog):
         self._typing_hint.setText(localized(BEHAVIOR_TYPING_HINT_LABELS, language))
         self._nap_checkbox.setText(localized(BEHAVIOR_NAP_LABELS, language))
         self._nap_hint.setText(localized(BEHAVIOR_NAP_HINT_LABELS, language))
+        self._desk_pause_checkbox.setText(localized(BEHAVIOR_DESK_REACT_LABELS, language))
+        self._desk_pause_hint.setText(localized(BEHAVIOR_DESK_REACT_HINT_LABELS, language))
+        self._ecology_checkbox.setText(localized(BEHAVIOR_ECOLOGY_LABELS, language))
+        self._ecology_hint.setText(localized(BEHAVIOR_ECOLOGY_HINT_LABELS, language))
+        self._short_idle_checkbox.setText(localized(BEHAVIOR_SHORT_IDLE_LABELS, language))
+        self._long_idle_checkbox.setText(localized(BEHAVIOR_LONG_IDLE_LABELS, language))
+        self._sweat_checkbox.setText(localized(BEHAVIOR_TYPING_SWEAT_LABELS, language))
+        self._preset_label.setText(localized(BEHAVIOR_PRESET_LABELS, language))
+        self._entrance_checkbox.setText(localized(BEHAVIOR_STARTUP_ENTRANCE_LABELS, language))
+        self._farewell_checkbox.setText(localized(BEHAVIOR_QUIT_FAREWELL_LABELS, language))
+        self._game_mode_checkbox.setText(localized(BEHAVIOR_GAME_MODE_LABELS, language))
+        self._game_mode_hint.setText(localized(BEHAVIOR_GAME_MODE_HINT_LABELS, language))
+        self._game_mode_click_through_checkbox.setText(
+            localized(BEHAVIOR_GAME_MODE_CLICK_THROUGH_LABELS, language)
+        )
+        self._rebuild_preset_combo()
         if self._save_button is not None:
             self._save_button.setText(localized(BEHAVIOR_SAVE_LABELS, language))
         if self._cancel_button is not None:
@@ -224,7 +335,76 @@ class BehaviorSettingsDialog(QDialog):
         self._update_speed_label(self._speed_slider.value())
         self._update_chase_label(self._chase_slider.value())
 
+    def _sync_ecology_children_enabled(self) -> None:
+        enabled = self._ecology_checkbox.isChecked()
+        self._short_idle_checkbox.setEnabled(enabled)
+        self._long_idle_checkbox.setEnabled(enabled)
+
+    def _sync_game_mode_children_enabled(self) -> None:
+        enabled = self._game_mode_checkbox.isChecked()
+        self._game_mode_click_through_checkbox.setEnabled(enabled)
+
+    def _rebuild_preset_combo(self) -> None:
+        language = self._ui_language
+        saved = get_saved_behavior_preset()
+        self._preset_combo.blockSignals(True)
+        self._preset_combo.clear()
+        presets = (
+            (BEHAVIOR_PRESET_CLASSIC, localized(BEHAVIOR_PRESET_CLASSIC_LABELS, language)),
+            (BEHAVIOR_PRESET_WORK_BUDDY, localized(BEHAVIOR_PRESET_WORK_LABELS, language)),
+            (BEHAVIOR_PRESET_CALM, localized(BEHAVIOR_PRESET_CALM_LABELS, language)),
+        )
+        current_index = len(presets)
+        for index, (preset_id, label) in enumerate(presets):
+            self._preset_combo.addItem(label, preset_id)
+            if saved == preset_id:
+                current_index = index
+        self._preset_combo.addItem(
+            localized(BEHAVIOR_PRESET_CUSTOM_LABELS, language),
+            "",
+        )
+        self._preset_combo.setCurrentIndex(current_index)
+        self._preset_combo.blockSignals(False)
+
+    def _on_preset_selected(self, index: int) -> None:
+        preset_id = self._preset_combo.itemData(index)
+        if not preset_id:
+            return
+        fields = behavior_preset_fields(str(preset_id))
+        self._typing_checkbox.setChecked(bool(fields["typing_react_enabled"]))
+        self._sweat_checkbox.setChecked(bool(fields["typing_sweat_enabled"]))
+        self._ambient_checkbox.setChecked(bool(fields["ambient_speech_enabled"]))
+        self._ecology_checkbox.setChecked(bool(fields["idle_ecology_enabled"]))
+        self._short_idle_checkbox.setChecked(bool(fields["short_idle_enabled"]))
+        self._long_idle_checkbox.setChecked(bool(fields["long_idle_enabled"]))
+        self._chase_slider.setValue(round(float(fields["cursor_chase_chance"]) * 100))
+        self._sync_ecology_children_enabled()
+
+    def _wire_custom_preset_tracking(self) -> None:
+        for widget in (
+            self._typing_checkbox,
+            self._sweat_checkbox,
+            self._ambient_checkbox,
+            self._ecology_checkbox,
+            self._short_idle_checkbox,
+            self._long_idle_checkbox,
+            self._chase_slider,
+        ):
+            if isinstance(widget, QCheckBox):
+                widget.toggled.connect(self._select_custom_preset)
+            else:
+                widget.valueChanged.connect(self._select_custom_preset)
+
+    def _select_custom_preset(self, *_args) -> None:
+        custom_index = self._preset_combo.count() - 1
+        if custom_index >= 0:
+            self._preset_combo.blockSignals(True)
+            self._preset_combo.setCurrentIndex(custom_index)
+            self._preset_combo.blockSignals(False)
+
     def _save_settings(self) -> None:
+        ecology_on = self._ecology_checkbox.isChecked()
+        preset_id = self._preset_combo.currentData()
         set_behavior_settings(
             speed_percent=self._speed_slider.value(),
             cursor_chase_chance=self._chase_slider.value() / 100.0,
@@ -232,6 +412,17 @@ class BehaviorSettingsDialog(QDialog):
             ambient_speech_enabled=self._ambient_checkbox.isChecked(),
             typing_react_enabled=self._typing_checkbox.isChecked(),
             nap_enabled=self._nap_checkbox.isChecked(),
+            desk_input_react_enabled=not self._desk_pause_checkbox.isChecked(),
+            idle_ecology_enabled=ecology_on,
+            short_idle_enabled=ecology_on and self._short_idle_checkbox.isChecked(),
+            long_idle_enabled=ecology_on and self._long_idle_checkbox.isChecked(),
+            typing_sweat_enabled=self._sweat_checkbox.isChecked(),
+            startup_entrance_enabled=self._entrance_checkbox.isChecked(),
+            quit_farewell_enabled=self._farewell_checkbox.isChecked(),
+            game_mode_enabled=self._game_mode_checkbox.isChecked(),
+            game_mode_auto_click_through=self._game_mode_click_through_checkbox.isChecked(),
+            behavior_preset=str(preset_id) if preset_id else None,
+            clear_behavior_preset=not bool(preset_id),
         )
         self.accept()
 

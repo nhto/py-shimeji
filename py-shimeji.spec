@@ -15,6 +15,12 @@ a = Analysis(
     hiddenimports=[
         "urllib.request",
         "urllib.error",
+        "pet_context_menu",
+        "ecology_manifest",
+        "game_mode",
+        "context_nudges",
+        "pet_greeting",
+        "pet_hit_zones",
     ],
     hookspath=[],
     hooksconfig={},

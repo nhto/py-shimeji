@@ -7,8 +7,6 @@ import sys
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QApplication, QSystemTrayIcon
 
-from chat_context import clear_chat_context_providers, register_chat_context_provider
-from desktop_context import DesktopChatContext
 from config import (
     ensure_startup_registry_matches_setting,
     get_outlook_enabled,
@@ -23,6 +21,7 @@ from config import (
 from display import DisplayChangeWatcher
 from pet_window import PetWindow
 from power_watcher import PowerStateWatcher
+from game_mode import GameModeController
 from pet_life_controller import PetLifeController
 from surfaces import SharedSurfaceCoordinator
 from tray import SystemTray
@@ -73,7 +72,7 @@ def main() -> int:
         if visible is None:
             visible = pet.has_sprites
         if not launch_minimized and visible:
-            pet.show()
+            pet.show_with_optional_entrance()
 
     display_watcher = DisplayChangeWatcher(
         pets,
@@ -87,18 +86,13 @@ def main() -> int:
     life_controller = PetLifeController(pets, parent=pets[0] if pets else None)
     life_controller.start()
 
-    clear_chat_context_providers()
-    desktop_context = DesktopChatContext(pets, exclude_hwnds=exclude_hwnds)
-    register_chat_context_provider(desktop_context.chat_context)
-
     weather_monitor = WeatherMonitor(
         pets,
         parent=pets[0] if pets else None,
     )
-    register_chat_context_provider(weather_monitor.chat_context)
-
     outlook_status = None
     outlook_monitor = None
+    game_mode: GameModeController | None = None
     if outlook_ui_available():
         from outlook_monitor import OutlookMonitor
         from outlook_status import OutlookStatusManager
@@ -109,8 +103,6 @@ def main() -> int:
             outlook_status=outlook_status,
             parent=pets[0] if pets else None,
         )
-        register_chat_context_provider(outlook_monitor.chat_context)
-
     if QSystemTrayIcon.isSystemTrayAvailable():
         app.setQuitOnLastWindowClosed(False)
         tray = SystemTray(
@@ -133,6 +125,13 @@ def main() -> int:
             outlook_status.try_restore_connection()
         if outlook_monitor is not None and get_outlook_enabled():
             outlook_monitor.start()
+        game_mode = GameModeController(
+            pets,
+            tray=tray,
+            exclude_hwnds=exclude_hwnds,
+            parent=pets[0] if pets else None,
+        )
+        game_mode.start()
     elif not any(pet.isVisible() for pet in pets):
         return 0
 
@@ -140,6 +139,8 @@ def main() -> int:
         weather_monitor.start()
 
     def _shutdown_services() -> None:
+        if game_mode is not None:
+            game_mode.shutdown()
         life_controller.shutdown()
         power_watcher.shutdown()
         weather_monitor.shutdown()
@@ -147,8 +148,6 @@ def main() -> int:
             outlook_monitor.shutdown()
         if outlook_status is not None:
             outlook_status.shutdown()
-        clear_chat_context_providers()
-
     app.aboutToQuit.connect(_shutdown_services)
 
     return app.exec()
