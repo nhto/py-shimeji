@@ -55,15 +55,16 @@ DEFAULT_CODEX_ANIMATIONS: dict[str, dict] = {
 }
 
 # Idle ecology kinds → named Codex animations when ``idle_ecology`` is absent.
+# Entry ids match pose/phrase keys so speech bubbles describe the row shown.
 DEFAULT_CODEX_IDLE_ECOLOGY: dict[str, list[dict]] = {
     "short": [
-        {"id": "stretch", "actions": ["wave"], "weight": 2},
-        {"id": "drink", "actions": ["working"], "weight": 2},
-        {"id": "stretch_long", "actions": ["waiting"], "weight": 1},
+        {"id": "wave", "actions": ["wave"], "weight": 2},
+        {"id": "working", "actions": ["working"], "weight": 2},
+        {"id": "waiting", "actions": ["waiting"], "weight": 1},
     ],
     "long": [
-        {"id": "stretch_long", "actions": ["failed"], "weight": 1},
-        {"id": "phone", "actions": ["review"], "weight": 1},
+        {"id": "failed", "actions": ["failed"], "weight": 1},
+        {"id": "review", "actions": ["review"], "weight": 1},
     ],
 }
 

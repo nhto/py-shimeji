@@ -56,28 +56,28 @@
   "idle_ecology": {
     "short": [
       {
-        "id": "stretch",
+        "id": "rocking_horse",
         "actions": [
           "rocking_horse"
         ],
         "weight": 2
       },
       {
-        "id": "drink",
+        "id": "cool",
         "actions": [
           "cool"
         ],
         "weight": 2
       },
       {
-        "id": "stretch_long",
+        "id": "shy",
         "actions": [
           "shy"
         ],
         "weight": 1
       },
       {
-        "id": "tea",
+        "id": "play",
         "actions": [
           "play"
         ],
@@ -86,21 +86,21 @@
     ],
     "long": [
       {
-        "id": "phone",
+        "id": "phone_bath",
         "actions": [
           "phone_bath"
         ],
         "weight": 2
       },
       {
-        "id": "stretch_long",
+        "id": "ledge_peek",
         "actions": [
           "ledge_peek"
         ],
         "weight": 1
       },
       {
-        "id": "tea",
+        "id": "toilet",
         "actions": [
           "toilet"
         ],

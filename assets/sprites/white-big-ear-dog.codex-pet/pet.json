@@ -91,21 +91,21 @@
   "idle_ecology": {
     "short": [
       {
-        "id": "stretch",
+        "id": "wave",
         "actions": [
           "wave"
         ],
         "weight": 2
       },
       {
-        "id": "drink",
+        "id": "sway",
         "actions": [
           "sway"
         ],
         "weight": 2
       },
       {
-        "id": "stretch_long",
+        "id": "emote",
         "actions": [
           "emote"
         ],
@@ -114,14 +114,14 @@
     ],
     "long": [
       {
-        "id": "stretch_long",
+        "id": "blanket",
         "actions": [
           "blanket"
         ],
         "weight": 2
       },
       {
-        "id": "phone",
+        "id": "nap",
         "actions": [
           "nap"
         ],

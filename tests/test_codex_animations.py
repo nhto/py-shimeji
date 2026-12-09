@@ -170,3 +170,6 @@ def test_bundled_codex_pets_resolve_ecology_actions(
     assert manifest is not None
     assert manifest.short
     assert manifest.long
+    for entry in (*manifest.short, *manifest.long):
+        # Pose id doubles as the bubble catalog key unless phrase is set.
+        assert entry.phrase or entry.id == entry.action_names[0]

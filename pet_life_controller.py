@@ -184,7 +184,7 @@ class PetLifeController(QObject):
                     action_names=pick.action_names,
                     max_duration_ms=pick.duration_ms,
                 ):
-                    self._last_long_idle_kind = pick.phrase_kind
+                    self._last_long_idle_kind = pick.entry_id or pick.phrase_kind
                     self._desk_long_idle_played = True
                     return
 
