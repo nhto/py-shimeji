@@ -100,5 +100,36 @@ def test_pick_long_rotates_manifest_ids(tmp_path: Path) -> None:
     manifest = load_ecology_manifest(pack)
     rng = random.Random(2)
     first = pick_long_idle(manifest, last_phrase_kind=None, rng=rng)
-    second = pick_long_idle(manifest, last_phrase_kind=first.phrase_kind, rng=rng)
-    assert second.phrase_kind != first.phrase_kind
+    second = pick_long_idle(
+        manifest,
+        last_phrase_kind=first.entry_id or first.phrase_kind,
+        rng=rng,
+    )
+    assert (second.entry_id or second.phrase_kind) != (first.entry_id or first.phrase_kind)
+
+
+def test_phrase_override_separate_from_entry_id(tmp_path: Path) -> None:
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    (pack / "ecology.json").write_text(
+        json.dumps(
+            {
+                "short": [
+                    {
+                        "id": "phone_bath",
+                        "actions": ["SitAndLookAtMouse"],
+                        "phrase": "phone",
+                        "weight": 1,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    manifest = load_ecology_manifest(pack)
+    assert manifest is not None
+    assert manifest.short[0].id == "phone_bath"
+    assert manifest.short[0].phrase == "phone"
+    pick = pick_short_idle(manifest, rng=random.Random(0))
+    assert pick.entry_id == "phone_bath"
+    assert pick.phrase_kind == "phone"

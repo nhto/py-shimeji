@@ -2,5 +2,145 @@
   "id": "dudu-bubu",
   "displayName": "Dudu & Bubu",
   "description": "A tiny couple pet: Dudu the warm brown bear and Bubu the white panda-bear doing sweet little paired actions together.",
-  "spritesheetPath": "spritesheet.webp"
+  "spritesheetPath": "spritesheet.webp",
+  "animations": {
+    "wave": {
+      "row": 3,
+      "count": 4,
+      "frame_ms": 200,
+      "loops": 2
+    },
+    "hug": {
+      "row": 6,
+      "count": 6,
+      "frame_ms": 220,
+      "loops": 2
+    },
+    "comfort": {
+      "frames": [
+        [
+          5,
+          2
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          5,
+          2
+        ]
+      ],
+      "frame_ms": 320
+    },
+    "pair_trot": {
+      "row": 7,
+      "count": 6,
+      "frame_ms": 150,
+      "loops": 2
+    },
+    "sleep": {
+      "frames": [
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          7
+        ]
+      ],
+      "frame_ms": 500
+    },
+    "cuddle": {
+      "frames": [
+        [
+          5,
+          0
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          5,
+          7
+        ]
+      ],
+      "frame_ms": 300
+    }
+  },
+  "idle_ecology": {
+    "short": [
+      {
+        "id": "wave",
+        "actions": [
+          "wave"
+        ],
+        "weight": 2
+      },
+      {
+        "id": "hug",
+        "actions": [
+          "hug"
+        ],
+        "weight": 2
+      },
+      {
+        "id": "pair_trot",
+        "actions": [
+          "pair_trot"
+        ],
+        "weight": 1
+      }
+    ],
+    "long": [
+      {
+        "id": "sleep",
+        "actions": [
+          "sleep"
+        ],
+        "weight": 2
+      },
+      {
+        "id": "comfort",
+        "actions": [
+          "comfort"
+        ],
+        "weight": 1
+      }
+    ]
+  }
 }

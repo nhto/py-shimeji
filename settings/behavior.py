@@ -390,6 +390,127 @@ AMBIENT_ECOLOGY_PHRASES: dict[str, dict[str, list[str]]] = {
         "zh-Hans": ["*喝一口*", "喝茶时间~", "嗯，不错。"],
         "zh-Hant": ["*喝一口*", "喝茶時間~", "嗯，不錯。"],
     },
+    # Pose-matched Codex / pack ecology phrases
+    "wave": {
+        "en": ["Hi hi~", "*wave*", "Hello!"],
+        "zh-Hans": ["嗨嗨~", "*挥手*", "你好呀！"],
+        "zh-Hant": ["嗨嗨~", "*揮手*", "你好呀！"],
+    },
+    "cheer": {
+        "en": ["Yay!", "*clap*", "Feeling good~"],
+        "zh-Hans": ["耶！", "*拍手*", "好开心~"],
+        "zh-Hant": ["耶！", "*拍手*", "好開心~"],
+    },
+    "bounce": {
+        "en": ["Boing~", "*hop hop*", "Bounce!"],
+        "zh-Hans": ["蹦蹦~", "*跳跳*", "弹起来！"],
+        "zh-Hant": ["蹦蹦~", "*跳跳*", "彈起來！"],
+    },
+    "think": {
+        "en": ["Hmm…", "*ponder*", "Let me think."],
+        "zh-Hans": ["嗯…", "*思考*", "让我想想。"],
+        "zh-Hant": ["嗯…", "*思考*", "讓我想想。"],
+    },
+    "rest": {
+        "en": ["*flop*", "Nap-ish…", "Lying down a bit."],
+        "zh-Hans": ["*趴下*", "有点困…", "躺一会儿。"],
+        "zh-Hant": ["*趴下*", "有點困…", "躺一會兒。"],
+    },
+    "cool": {
+        "en": ["Looking cool.", "*adjust glasses*", "Too cool for work."],
+        "zh-Hans": ["很酷吧。", "*扶眼镜*", "酷到不想上班。"],
+        "zh-Hant": ["很酷吧。", "*扶眼鏡*", "酷到不想上班。"],
+    },
+    "rocking_horse": {
+        "en": ["*rock rock*", "Horsey go!", "Whee~"],
+        "zh-Hans": ["*摇摇*", "木马出发！", "欸嘿~"],
+        "zh-Hant": ["*搖搖*", "木馬出發！", "欸嘿~"],
+    },
+    "shy": {
+        "en": ["So shy…", "*blush*", "Don't look at me~"],
+        "zh-Hans": ["好不好意思…", "*脸红*", "好害羞~"],
+        "zh-Hant": ["有點不好意思…", "*臉紅*", "好害羞~"],
+    },
+    "play": {
+        "en": ["Pew pew!", "*toy blaster*", "Taking cover~"],
+        "zh-Hans": ["砰砰！", "*玩具枪*", "躲着射击~"],
+        "zh-Hant": ["砰砰！", "*玩具槍*", "躲著射擊~"],
+    },
+    "phone_bath": {
+        "en": ["Soaking + scrolling~", "Feet in the tub, phone out.", "Warm toes~"],
+        "zh-Hans": ["泡脚刷手机~", "木桶泡脚，刷手机。", "脚暖暖~"],
+        "zh-Hant": ["泡腳刷手機~", "木桶泡腳，刷手機。", "腳暖暖~"],
+    },
+    "toilet": {
+        "en": ["…occupied.", "*holding TP*", "Privacy, please."],
+        "zh-Hans": ["…占用中。", "*抱着纸*", "请稍等一下。"],
+        "zh-Hant": ["…占用中。", "*抱著紙*", "請稍等一下。"],
+    },
+    "ledge_peek": {
+        "en": ["*peek*", "What's down there?", "Just looking."],
+        "zh-Hans": ["*探头*", "下面有什么？", "看看而已。"],
+        "zh-Hant": ["*探頭*", "下面有什麼？", "看看而已。"],
+    },
+    "hug": {
+        "en": ["*squeeze*", "Group hug~", "Warm~"],
+        "zh-Hans": ["*抱抱*", "贴贴~", "好温暖~"],
+        "zh-Hant": ["*抱抱*", "貼貼~", "好溫暖~"],
+    },
+    "pair_trot": {
+        "en": ["*trot trot*", "Let's go together!", "Side by side~"],
+        "zh-Hans": ["*小跑*", "一起走！", "肩并肩~"],
+        "zh-Hant": ["*小跑*", "一起走！", "肩並肩~"],
+    },
+    "sleep": {
+        "en": ["Zzz… almost.", "*sploot*", "Deep rest."],
+        "zh-Hans": ["差点睡着…", "*趴平*", "好好休息。"],
+        "zh-Hant": ["差點睡著…", "*趴平*", "好好休息。"],
+    },
+    "comfort": {
+        "en": ["There there.", "*pat*", "You're okay."],
+        "zh-Hans": ["没事没事。", "*安慰*", "有我在。"],
+        "zh-Hant": ["沒事沒事。", "*安慰*", "有我在。"],
+    },
+    "blanket": {
+        "en": ["Cozy…", "*burrito*", "Blanket mode."],
+        "zh-Hans": ["好暖和…", "*卷成卷*", "小被子模式。"],
+        "zh-Hant": ["好暖和…", "*捲成捲*", "小被子模式。"],
+    },
+    "nap": {
+        "en": ["Napping…", "*doze*", "Quiet please."],
+        "zh-Hans": ["小憩中…", "*打盹*", "嘘，安静。"],
+        "zh-Hant": ["小憩中…", "*打盹*", "噓，安靜。"],
+    },
+    "sway": {
+        "en": ["*sway*", "La la~", "Just vibing."],
+        "zh-Hans": ["*摇摆*", "啦啦~", "发发呆。"],
+        "zh-Hant": ["*搖擺*", "啦啦~", "發發呆。"],
+    },
+    "emote": {
+        "en": ["Hmm?!", "*express*", "Mood swing~"],
+        "zh-Hans": ["嗯？！", "*表情包*", "心情波动~"],
+        "zh-Hant": ["嗯？！", "*表情包*", "心情波動~"],
+    },
+    "working": {
+        "en": ["Hard at work!", "*focus*", "Busy busy."],
+        "zh-Hans": ["认真工作中！", "*专注*", "忙忙忙。"],
+        "zh-Hant": ["認真工作中！", "*專注*", "忙忙忙。"],
+    },
+    "waiting": {
+        "en": ["Still waiting…", "*patient*", "Any update?"],
+        "zh-Hans": ["还在等…", "*耐心*", "有消息吗？"],
+        "zh-Hant": ["還在等…", "*耐心*", "有消息嗎？"],
+    },
+    "failed": {
+        "en": ["Aww…", "*deflate*", "That didn't work."],
+        "zh-Hans": ["呜…", "*泄气*", "没成功呢。"],
+        "zh-Hant": ["嗚…", "*洩氣*", "沒成功呢。"],
+    },
+    "review": {
+        "en": ["Checking…", "*inspect*", "Looks okay?"],
+        "zh-Hans": ["检查中…", "*端详*", "看起来可以？"],
+        "zh-Hant": ["檢查中…", "*端詳*", "看起來可以？"],
+    },
 }
 
 AMBIENT_FAREWELL_PHRASES: dict[str, list[str]] = {

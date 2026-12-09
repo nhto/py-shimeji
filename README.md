@@ -410,8 +410,10 @@ Pack authors can declare **short** and **long** idle “ecology” performances 
 }
 ```
 
-- `actions` are Shimeji `actions.xml` **Name** values (first resolvable action wins).
-- Packs **without** a manifest use built-in defaults (`EatHoney`, `SitAndReach`, etc.).
+- `actions` are Shimeji `actions.xml` **Name** values, or Codex `animations` keys (first resolvable action wins).
+- `id` selects the speech-bubble catalog (`ecology_<id>`). Prefer an id that matches the pose (e.g. `wave`, `phone_bath`) so dialogue fits the animation.
+- Optional `"phrase": "phone"` overrides the bubble catalog while keeping `id` unique for rotation (useful when several poses share one phrase set).
+- Packs **without** a manifest use built-in defaults (`EatHoney`, `SitAndReach`, etc. for Shimeji; official Codex rows for Codex pets).
 - Unknown action names are skipped safely (the pet falls back to a sit pose).
 
 To permanently convert a pack to native PNG names (for sharing or editing), use the **Convert to py-shimeji PNGs…** button in the sprite picker, or run:
@@ -433,6 +435,35 @@ Converted packs are written to `assets/sprites/imported/<pack-name>/` and appear
 | Sit              | Row 6 (`waiting`)                 |
 | Fall             | Row 4 (`jumping`)                 |
 | Drag             | Row 4 (`jumping`, in-air while held) |
+
+#### Codex named animations + idle ecology
+
+Community sheets often put extra performances in rows 3–8 (wave, props, sleep, peek, and so on). Declare them in `pet.json` so short/long idle ecology can play those cells instead of falling back to sit:
+
+```json
+{
+  "spritesheetPath": "spritesheet.webp",
+  "animations": {
+    "wave": { "row": 3, "count": 4, "frame_ms": 180 },
+    "phone_bath": { "row": 6, "count": 6, "frame_ms": 360, "loops": 2 },
+    "rest": { "frames": [[5, 3], [5, 6], [5, 3]], "frame_ms": 450 }
+  },
+  "idle_ecology": {
+    "short": [
+      { "id": "wave", "actions": ["wave"], "weight": 2 }
+    ],
+    "long": [
+      { "id": "phone_bath", "actions": ["phone_bath"], "weight": 1 }
+    ]
+  }
+}
+```
+
+- `animations` entries accept either `"row"` + optional `"count"` / `"cols"` / `"start_col"`, or an explicit `"frames": [[row, col], …]` list. Optional `"frame_ms"` and `"loops"` control timing.
+- `idle_ecology.actions` names must match keys under `animations` (or the built-in defaults `wave`, `jump`, `failed`, `waiting`, `working`, `review`).
+- Use ecology `id`s that match the pose (and an existing phrase catalog) so the bubble text fits; optional `"phrase"` overrides the catalog key.
+- Packs **without** `idle_ecology` still get a Codex default: short idle uses wave / working / waiting rows; long idle uses failed / review — matching the official Codex row contract.
+- Core idle / walk / sit / fall / drag mapping above is unchanged unless you edit `STATE_ROW_FRAMES` or convert the pack.
 
 To permanently convert a pack to native PNG names, use the **Convert to py-shimeji PNGs…** button in the sprite picker, or run:
 

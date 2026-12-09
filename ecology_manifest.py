@@ -26,6 +26,7 @@ class EcologyEntry:
     action_names: tuple[str, ...]
     weight: int = 1
     duration_ms: int | None = None
+    phrase: str | None = None
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,7 @@ class EcologyPick:
     phrase_kind: str
     action_names: tuple[str, ...]
     duration_ms: int | None = None
+    entry_id: str | None = None
 
 
 _manifest_cache: dict[str, EcologyManifest | None] = {}
@@ -88,15 +90,30 @@ def _parse_entry_list(raw: object) -> tuple[EcologyEntry, ...]:
                 duration_ms = max(500, int(item["duration_ms"]))
             except (TypeError, ValueError):
                 duration_ms = None
+        phrase = item.get("phrase")
+        if isinstance(phrase, str) and phrase.strip():
+            phrase_key = phrase.strip()
+        else:
+            phrase_key = None
         entries.append(
             EcologyEntry(
                 id=entry_id.strip(),
                 action_names=names,
                 weight=weight,
                 duration_ms=duration_ms,
+                phrase=phrase_key,
             )
         )
     return tuple(entries)
+
+
+def _pick_to_ecology_pick(entry: EcologyEntry) -> EcologyPick:
+    return EcologyPick(
+        phrase_kind=entry.phrase or entry.id,
+        action_names=entry.action_names,
+        duration_ms=entry.duration_ms,
+        entry_id=entry.id,
+    )
 
 
 def _load_json_object(path: Path) -> dict | None:
@@ -125,14 +142,22 @@ def load_ecology_manifest(pack_dir: Path) -> EcologyManifest | None:
         else:
             payload = None
 
+    has_codex_manifest = False
     if payload is None:
         pet_json = find_pet_json(pack_dir)
         if pet_json is not None:
             pet_data = _load_json_object(pet_json)
             if isinstance(pet_data, dict):
+                has_codex_manifest = True
                 block = pet_data.get("idle_ecology")
                 if isinstance(block, dict):
                     payload = block
+
+    if payload is None and has_codex_manifest:
+        # Codex pet.json without idle_ecology → map kinds to official rows.
+        from codex_pet import default_codex_idle_ecology_payload
+
+        payload = default_codex_idle_ecology_payload()
 
     if isinstance(payload, dict):
         short = _parse_entry_list(payload.get("short"))
@@ -172,16 +197,13 @@ def pick_short_idle(
     if manifest is not None and manifest.short:
         entry = _pick_weighted(manifest.short, source)
         if entry is not None:
-            return EcologyPick(
-                phrase_kind=entry.id,
-                action_names=entry.action_names,
-                duration_ms=entry.duration_ms,
-            )
+            return _pick_to_ecology_pick(entry)
     kind: ShortIdleKind = pick_short_idle_kind(source)
     return EcologyPick(
         phrase_kind=kind,
         action_names=tuple(action_names_for_kind(kind)),
         duration_ms=None,
+        entry_id=kind,
     )
 
 
@@ -191,6 +213,11 @@ def pick_long_idle(
     last_phrase_kind: str | None,
     rng: random.Random | None = None,
 ) -> EcologyPick:
+    """Pick a long-idle performance.
+
+    ``last_phrase_kind`` is the previous entry id (not the bubble phrase key),
+    so rotation stays unique when several poses share one phrase catalog.
+    """
     source = rng or random
     if manifest is not None and manifest.long:
         if last_phrase_kind is not None and len(manifest.long) > 1:
@@ -199,11 +226,7 @@ def pick_long_idle(
         else:
             entry = _pick_weighted(manifest.long, source)
         if entry is not None:
-            return EcologyPick(
-                phrase_kind=entry.id,
-                action_names=entry.action_names,
-                duration_ms=entry.duration_ms,
-            )
+            return _pick_to_ecology_pick(entry)
     last_kind: LongIdleKind | None = None
     if last_phrase_kind in ("stretch_long", "phone"):
         last_kind = last_phrase_kind  # type: ignore[assignment]
@@ -212,4 +235,5 @@ def pick_long_idle(
         phrase_kind=kind,
         action_names=tuple(action_names_for_kind(kind)),
         duration_ms=None,
+        entry_id=kind,
     )

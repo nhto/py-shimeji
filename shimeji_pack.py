@@ -202,22 +202,23 @@ def _resolve_action_sequence(
 
 
 def resolve_named_action(pack_dir: Path, action_names: tuple[str, ...] | list[str]) -> SpriteAnimation | None:
-    """Resolve the first matching Shimeji action by name."""
+    """Resolve the first matching Shimeji or Codex named animation."""
     actions_xml = find_actions_xml(pack_dir)
-    if actions_xml is None:
-        return None
-    action_sequences = parse_action_sequences(actions_xml)
-    if not action_sequences:
-        return None
-    image_root = image_root_for_actions(actions_xml)
-    for name in action_names:
-        sequence = action_sequences.get(name)
-        if not sequence:
-            continue
-        animation = _resolve_action_sequence(sequence, image_root)
-        if animation is not None:
-            return animation
-    return None
+    if actions_xml is not None:
+        action_sequences = parse_action_sequences(actions_xml)
+        if action_sequences:
+            image_root = image_root_for_actions(actions_xml)
+            for name in action_names:
+                sequence = action_sequences.get(name)
+                if not sequence:
+                    continue
+                animation = _resolve_action_sequence(sequence, image_root)
+                if animation is not None:
+                    return animation
+
+    from codex_pet import resolve_codex_named_animation
+
+    return resolve_codex_named_animation(pack_dir, action_names)
 
 
 def resolve_shimeji_animations(pack_dir: Path) -> dict[str, SpriteAnimation] | None:

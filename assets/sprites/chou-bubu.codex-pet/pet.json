@@ -3,5 +3,109 @@
   "displayName": "Chou BuBu",
   "description": "Chou BuBu built from the user's local BuBu GIF sticker set.",
   "spritesheetPath": "spritesheet.webp",
-  "kind": "object"
+  "kind": "object",
+  "animations": {
+    "cool": {
+      "row": 0,
+      "count": 6,
+      "frame_ms": 240,
+      "loops": 2
+    },
+    "rocking_horse": {
+      "row": 2,
+      "count": 8,
+      "frame_ms": 140,
+      "loops": 2
+    },
+    "shy": {
+      "row": 3,
+      "count": 4,
+      "frame_ms": 220,
+      "loops": 2
+    },
+    "play": {
+      "row": 4,
+      "count": 5,
+      "frame_ms": 180,
+      "loops": 2
+    },
+    "scarf": {
+      "row": 5,
+      "count": 8,
+      "frame_ms": 180
+    },
+    "phone_bath": {
+      "row": 6,
+      "count": 6,
+      "frame_ms": 360,
+      "loops": 2
+    },
+    "toilet": {
+      "row": 7,
+      "count": 6,
+      "frame_ms": 260,
+      "loops": 2
+    },
+    "ledge_peek": {
+      "row": 8,
+      "count": 6,
+      "frame_ms": 240,
+      "loops": 2
+    }
+  },
+  "idle_ecology": {
+    "short": [
+      {
+        "id": "rocking_horse",
+        "actions": [
+          "rocking_horse"
+        ],
+        "weight": 2
+      },
+      {
+        "id": "cool",
+        "actions": [
+          "cool"
+        ],
+        "weight": 2
+      },
+      {
+        "id": "shy",
+        "actions": [
+          "shy"
+        ],
+        "weight": 1
+      },
+      {
+        "id": "play",
+        "actions": [
+          "play"
+        ],
+        "weight": 1
+      }
+    ],
+    "long": [
+      {
+        "id": "phone_bath",
+        "actions": [
+          "phone_bath"
+        ],
+        "weight": 2
+      },
+      {
+        "id": "ledge_peek",
+        "actions": [
+          "ledge_peek"
+        ],
+        "weight": 1
+      },
+      {
+        "id": "toilet",
+        "actions": [
+          "toilet"
+        ],
+        "weight": 1
+      }
+    ]
+  }
 }

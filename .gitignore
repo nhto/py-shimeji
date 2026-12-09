@@ -48,3 +48,6 @@ Desktop.ini
 
 # Logs
 *.log
+
+# Codex spritesheet extract cache (regenerated at runtime)
+**/.py-shimeji-cache/
