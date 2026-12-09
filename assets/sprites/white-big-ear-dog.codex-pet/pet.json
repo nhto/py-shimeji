@@ -3,5 +3,130 @@
   "displayName": "白色大耳狗",
   "description": "Cinnamoroll-inspired white big-eared puppy Codex pet with sky-blue eyes, pink cheeks, tiny paws, a curled tail, and a cozy pink blanket.",
   "spritesheetPath": "spritesheet.webp",
-  "kind": "creature"
+  "kind": "creature",
+  "animations": {
+    "blanket": {
+      "row": 0,
+      "count": 6,
+      "frame_ms": 360,
+      "loops": 2
+    },
+    "wave": {
+      "row": 3,
+      "count": 4,
+      "frame_ms": 180,
+      "loops": 2
+    },
+    "settle": {
+      "frames": [
+        [
+          5,
+          0
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          2
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          3
+        ]
+      ],
+      "frame_ms": 320
+    },
+    "nap": {
+      "frames": [
+        [
+          5,
+          4
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "frame_ms": 400
+    },
+    "sway": {
+      "row": 6,
+      "count": 6,
+      "frame_ms": 220,
+      "loops": 2
+    },
+    "emote": {
+      "row": 7,
+      "count": 6,
+      "frame_ms": 200,
+      "loops": 2
+    }
+  },
+  "idle_ecology": {
+    "short": [
+      {
+        "id": "stretch",
+        "actions": [
+          "wave"
+        ],
+        "weight": 2
+      },
+      {
+        "id": "drink",
+        "actions": [
+          "sway"
+        ],
+        "weight": 2
+      },
+      {
+        "id": "stretch_long",
+        "actions": [
+          "emote"
+        ],
+        "weight": 1
+      }
+    ],
+    "long": [
+      {
+        "id": "stretch_long",
+        "actions": [
+          "blanket"
+        ],
+        "weight": 2
+      },
+      {
+        "id": "phone",
+        "actions": [
+          "nap"
+        ],
+        "weight": 1
+      }
+    ]
+  }
 }

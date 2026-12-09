@@ -125,14 +125,22 @@ def load_ecology_manifest(pack_dir: Path) -> EcologyManifest | None:
         else:
             payload = None
 
+    has_codex_manifest = False
     if payload is None:
         pet_json = find_pet_json(pack_dir)
         if pet_json is not None:
             pet_data = _load_json_object(pet_json)
             if isinstance(pet_data, dict):
+                has_codex_manifest = True
                 block = pet_data.get("idle_ecology")
                 if isinstance(block, dict):
                     payload = block
+
+    if payload is None and has_codex_manifest:
+        # Codex pet.json without idle_ecology → map kinds to official rows.
+        from codex_pet import default_codex_idle_ecology_payload
+
+        payload = default_codex_idle_ecology_payload()
 
     if isinstance(payload, dict):
         short = _parse_entry_list(payload.get("short"))

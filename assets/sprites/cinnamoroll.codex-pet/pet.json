@@ -2,5 +2,148 @@
   "id": "cinnamoroll",
   "displayName": "Cinnamoroll",
   "description": "A tiny Cinnamoroll-inspired white puppy companion with long floppy ears and a curled tail for calm workspace days.",
-  "spritesheetPath": "spritesheet.webp"
+  "spritesheetPath": "spritesheet.webp",
+  "animations": {
+    "wave": {
+      "row": 3,
+      "count": 4,
+      "frame_ms": 180
+    },
+    "cheer": {
+      "row": 6,
+      "count": 6,
+      "frame_ms": 160,
+      "loops": 2
+    },
+    "bounce": {
+      "row": 7,
+      "count": 6,
+      "frame_ms": 150,
+      "loops": 2
+    },
+    "think": {
+      "frames": [
+        [
+          8,
+          1
+        ],
+        [
+          8,
+          0
+        ],
+        [
+          8,
+          3
+        ],
+        [
+          8,
+          0
+        ],
+        [
+          8,
+          2
+        ],
+        [
+          8,
+          0
+        ]
+      ],
+      "frame_ms": 280
+    },
+    "rest": {
+      "frames": [
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          5,
+          6
+        ]
+      ],
+      "frame_ms": 450
+    },
+    "emote": {
+      "frames": [
+        [
+          5,
+          0
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          5,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "frame_ms": 260
+    }
+  },
+  "idle_ecology": {
+    "short": [
+      {
+        "id": "stretch",
+        "actions": [
+          "wave"
+        ],
+        "weight": 2
+      },
+      {
+        "id": "drink",
+        "actions": [
+          "cheer"
+        ],
+        "weight": 2
+      },
+      {
+        "id": "stretch_long",
+        "actions": [
+          "bounce"
+        ],
+        "weight": 1
+      }
+    ],
+    "long": [
+      {
+        "id": "stretch_long",
+        "actions": [
+          "rest"
+        ],
+        "weight": 2
+      },
+      {
+        "id": "phone",
+        "actions": [
+          "think"
+        ],
+        "weight": 1
+      }
+    ]
+  }
 }

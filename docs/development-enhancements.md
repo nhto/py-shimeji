@@ -87,7 +87,7 @@ Dependencies: Phase 1 should land before Phase 3 pack metadata (metadata selects
 | `stretch_long` | `SitWhileDanglingLegs`, `Sprawl`, `Sleep` (non-nap context) |
 | `phone` | `SitAndLookAtMouse`, `Sit`, `SitWithLegsDown` |
 
-Codex: map ecology kinds to **row indices** in `pet.json` when `idle_ecology` block absent (document in pack spec).
+Codex: map ecology kinds to **row indices** via `pet.json` `animations` + `idle_ecology` (defaults to official rows when `idle_ecology` is absent).
 
 4. **`PetLifeController._tick`**  
    - After nap/typing logic, for each visible non-paused pet: evaluate ecology timers using **per-pet** last-motion time (pet FSM idle time + global desk idle for long tier).  

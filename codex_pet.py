@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,7 +18,7 @@ V1_SIZE = (GRID_COLUMNS * CELL_WIDTH, V1_ROWS * CELL_HEIGHT)
 V2_SIZE = (GRID_COLUMNS * CELL_WIDTH, V2_ROWS * CELL_HEIGHT)
 
 _CACHE_DIR_NAME = ".py-shimeji-cache"
-_CACHE_FORMAT_VERSION = 3
+_CACHE_FORMAT_VERSION = 4
 _ATLAS_EDGE_INSET_PX = 2
 _PET_JSON_NAME = "pet.json"
 _SPRITESHEET_NAMES: tuple[str, ...] = (
@@ -26,6 +27,45 @@ _SPRITESHEET_NAMES: tuple[str, ...] = (
     "spritesheet.jpg",
     "spritesheet.jpeg",
 )
+_SAFE_ANIM_NAME = re.compile(r"[^A-Za-z0-9_-]+")
+
+# Official Codex row frame counts (leading non-empty cells).
+ROW_FRAME_COUNTS: dict[int, int] = {
+    0: 6,
+    1: 8,
+    2: 8,
+    3: 4,
+    4: 5,
+    5: 8,
+    6: 6,
+    7: 6,
+    8: 6,
+}
+
+DEFAULT_FRAME_MS = 180
+
+# Default named animations for packs that follow the Codex row contract.
+DEFAULT_CODEX_ANIMATIONS: dict[str, dict] = {
+    "wave": {"row": 3, "count": 4, "frame_ms": 180},
+    "jump": {"row": 4, "count": 5, "frame_ms": 160},
+    "failed": {"row": 5, "count": 8, "frame_ms": 200},
+    "waiting": {"row": 6, "count": 6, "frame_ms": 220},
+    "working": {"row": 7, "count": 6, "frame_ms": 160},
+    "review": {"row": 8, "count": 6, "frame_ms": 220},
+}
+
+# Idle ecology kinds → named Codex animations when ``idle_ecology`` is absent.
+DEFAULT_CODEX_IDLE_ECOLOGY: dict[str, list[dict]] = {
+    "short": [
+        {"id": "stretch", "actions": ["wave"], "weight": 2},
+        {"id": "drink", "actions": ["working"], "weight": 2},
+        {"id": "stretch_long", "actions": ["waiting"], "weight": 1},
+    ],
+    "long": [
+        {"id": "stretch_long", "actions": ["failed"], "weight": 1},
+        {"id": "phone", "actions": ["review"], "weight": 1},
+    ],
+}
 
 # Map py-shimeji animation groups to Codex spritesheet rows and frame columns.
 STATE_ROW_FRAMES: dict[str, list[tuple[int, int]]] = {
@@ -53,6 +93,15 @@ class CodexManifest:
     sprite_version: int
     display_name: str | None = None
     description: str | None = None
+
+
+@dataclass(frozen=True)
+class CodexNamedAnimation:
+    """A named spritesheet performance declared in ``pet.json`` or defaults."""
+
+    name: str
+    frames: tuple[tuple[int, int], ...]
+    frame_ms: int = DEFAULT_FRAME_MS
 
 
 @dataclass(frozen=True)
@@ -434,3 +483,177 @@ def convert_codex_pet(source_dir: Path, dest_dir: Path) -> bool:
             if _export_frame(image, grid, row, col, dest_dir / filename):
                 wrote = True
     return wrote
+
+
+def _load_pet_json_object(pack_dir: Path) -> dict | None:
+    pet_json = find_pet_json(pack_dir)
+    if pet_json is None:
+        return None
+    try:
+        data = json.loads(pet_json.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _coords_from_row_spec(
+    *,
+    row: int,
+    start_col: int = 0,
+    count: int | None = None,
+    cols: list[int] | None = None,
+) -> list[tuple[int, int]]:
+    if cols is not None:
+        return [(row, int(col)) for col in cols if isinstance(col, int) and col >= 0]
+    if count is None:
+        count = ROW_FRAME_COUNTS.get(row, GRID_COLUMNS)
+    count = max(1, min(int(count), GRID_COLUMNS - start_col))
+    return [(row, start_col + offset) for offset in range(count)]
+
+
+def _parse_animation_frames(raw: object) -> list[tuple[int, int]] | None:
+    if not isinstance(raw, dict):
+        return None
+
+    if "frames" in raw:
+        frames_raw = raw.get("frames")
+        if not isinstance(frames_raw, list) or not frames_raw:
+            return None
+        frames: list[tuple[int, int]] = []
+        for item in frames_raw:
+            if (
+                isinstance(item, (list, tuple))
+                and len(item) == 2
+                and isinstance(item[0], int)
+                and isinstance(item[1], int)
+            ):
+                frames.append((item[0], item[1]))
+        return frames or None
+
+    row_raw = raw.get("row")
+    if not isinstance(row_raw, int) or row_raw < 0:
+        return None
+    start_col = raw.get("start_col", 0)
+    if not isinstance(start_col, int) or start_col < 0:
+        start_col = 0
+    count = raw.get("count")
+    if count is not None and not isinstance(count, int):
+        count = None
+    cols = raw.get("cols")
+    if cols is not None and not isinstance(cols, list):
+        cols = None
+    return _coords_from_row_spec(
+        row=row_raw,
+        start_col=start_col,
+        count=count,
+        cols=cols,
+    )
+
+
+def _parse_named_animation(name: str, raw: object) -> CodexNamedAnimation | None:
+    if not isinstance(raw, dict):
+        return None
+    frames = _parse_animation_frames(raw)
+    if not frames:
+        return None
+    frame_ms_raw = raw.get("frame_ms", DEFAULT_FRAME_MS)
+    try:
+        frame_ms = max(40, int(frame_ms_raw))
+    except (TypeError, ValueError):
+        frame_ms = DEFAULT_FRAME_MS
+    loops_raw = raw.get("loops", 1)
+    try:
+        loops = max(1, min(8, int(loops_raw)))
+    except (TypeError, ValueError):
+        loops = 1
+    expanded = tuple(frames * loops)
+    return CodexNamedAnimation(name=name, frames=expanded, frame_ms=frame_ms)
+
+
+def load_codex_animations(pack_dir: Path) -> dict[str, CodexNamedAnimation]:
+    """
+    Return named Codex performances for a pack.
+
+    Pack ``animations`` in ``pet.json`` override built-in defaults for the same
+    name. Packs without ``pet.json`` animations still get the official-row
+    defaults so ecology can resolve ``wave`` / ``waiting`` / etc.
+    """
+    animations: dict[str, CodexNamedAnimation] = {}
+    for name, spec in DEFAULT_CODEX_ANIMATIONS.items():
+        parsed = _parse_named_animation(name, spec)
+        if parsed is not None:
+            animations[name] = parsed
+
+    data = _load_pet_json_object(pack_dir)
+    if data is None:
+        return animations
+
+    block = data.get("animations")
+    if not isinstance(block, dict):
+        return animations
+
+    for name, spec in block.items():
+        if not isinstance(name, str) or not name.strip():
+            continue
+        parsed = _parse_named_animation(name.strip(), spec)
+        if parsed is not None:
+            animations[name.strip()] = parsed
+    return animations
+
+
+def default_codex_idle_ecology_payload() -> dict[str, list[dict]]:
+    """Built-in short/long ecology entries for Codex packs without a manifest."""
+    return {
+        "short": [dict(entry) for entry in DEFAULT_CODEX_IDLE_ECOLOGY["short"]],
+        "long": [dict(entry) for entry in DEFAULT_CODEX_IDLE_ECOLOGY["long"]],
+    }
+
+
+def resolve_codex_named_animation(
+    pack_dir: Path,
+    action_names: tuple[str, ...] | list[str],
+) -> "SpriteAnimation | None":
+    """
+    Resolve the first matching named Codex animation to extracted frame paths.
+
+    Used by idle ecology when Shimeji ``actions.xml`` is absent.
+    """
+    from shimeji_pack import SpriteAnimation
+
+    info = codex_grid_for_pack(pack_dir)
+    if info is None:
+        return None
+
+    spritesheet, grid = info
+    image = load_codex_spritesheet(spritesheet)
+    if image is None:
+        return None
+
+    animations = load_codex_animations(pack_dir)
+    for name in action_names:
+        if not isinstance(name, str) or not name.strip():
+            continue
+        animation = animations.get(name.strip())
+        if animation is None:
+            continue
+        paths: list[Path] = []
+        durations_ms: list[int] = []
+        safe = _SAFE_ANIM_NAME.sub("_", name.strip()) or "anim"
+        for index, (row, col) in enumerate(animation.frames):
+            filename = f"anim_{safe}_{index:02d}_r{row}c{col}.png"
+            path = _resolve_frame_path(
+                pack_dir,
+                spritesheet,
+                image,
+                grid,
+                row,
+                col,
+                filename,
+            )
+            if path is None:
+                continue
+            paths.append(path)
+            durations_ms.append(animation.frame_ms)
+        if paths:
+            return SpriteAnimation(paths=paths, durations_ms=durations_ms)
+    return None
